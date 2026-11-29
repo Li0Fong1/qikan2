@@ -176,6 +176,36 @@ namespace ImperialAutocracy
             catch (Exception ex) { IA.LogException("IAMenu.RefreshCurrent", ex); }
         }
 
+        /// <summary>
+        /// 重开当前菜单。
+        ///
+        /// 为什么需要：菜单的行（GameMenuOptionVM）是在「进入菜单」时按当时的
+        /// GameMenuOption.Text / IsEnabled 快照建出来的；事后只改 Text 并不会重排行、
+        /// 也不会重新求条件，于是「下一页」点了页面状态变了、界面却纹丝不动。
+        /// 我们自己的选项文字靠定时改写 Text 是显示得出来的，但行的数量与可点状态
+        /// 必须靠重进菜单才会重建。翻页 / 换范围这类「原地改状态」的操作一律走这里。
+        /// </summary>
+        internal static void Reopen(string menuId)
+        {
+            if (string.IsNullOrEmpty(menuId)) return;
+            IA.Safe("IAMenu.Reopen:" + menuId, () =>
+            {
+                Track(menuId);
+                RefreshMenu(menuId);
+                GameMenu.SwitchToMenu(menuId);
+            });
+        }
+
+        /// <summary>翻页 / 切范围专用：执行完动作后重进该菜单，界面才会按新状态重建。</summary>
+        internal static GameMenuOption.OnConsequenceDelegate ActPage(string menuId, string where, Action action)
+        {
+            return a =>
+            {
+                IA.Safe(where, action);
+                Reopen(menuId);
+            };
+        }
+
         /// <summary>先把目标菜单的文字算好，再切换过去（避免出现空白首帧）。</summary>
         internal static void Open(string menuId)
         {

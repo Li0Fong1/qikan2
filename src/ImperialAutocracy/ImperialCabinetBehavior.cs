@@ -179,10 +179,11 @@ namespace ImperialAutocracy
                 });
                 s.AddGameMenuOption("ia_six_pick", "ia_sixp_scope", " ",
                     IAMenu.Cond(() => true),
-                    IAMenu.Act("Six.scope", () =>
+                    IAMenu.ActPage("ia_six_pick", "Six.scope", () =>
                     {
                         IAPick.SetScope("bupick", IAPick.NextScope(IAPick.GetScope("bupick")));
                         IAPick.SetPage("bupick", 0);
+                        IAPick.Invalidate();
                     }), false, 8, false, null);
 
                 for (int i = 0; i < IAPick.PageSize; i++)
@@ -219,7 +220,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = BuPickList(PickBu());
                     int page = IAPick.ClampPage(IAPick.GetPage("bupick"), list.Count);
-                    return "◀ 上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
                 s.AddGameMenuOption("ia_six_pick", "ia_sixp_prev", " ",
                     IAMenu.Cond(() =>
@@ -227,7 +228,7 @@ namespace ImperialAutocracy
                         List<Hero> list = BuPickList(PickBu());
                         return IAPick.ClampPage(IAPick.GetPage("bupick"), list.Count) > 0;
                     }),
-                    IAMenu.Act("Six.prev", () =>
+                    IAMenu.ActPage("ia_six_pick", "Six.prev", () =>
                     {
                         int total = BuPickList(PickBu()).Count;
                         IAPick.SetPage("bupick", IAPick.ClampPage(IAPick.GetPage("bupick"), total) - 1);
@@ -237,7 +238,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = BuPickList(PickBu());
                     int page = IAPick.ClampPage(IAPick.GetPage("bupick"), list.Count);
-                    return "下一页 ▶（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
                 s.AddGameMenuOption("ia_six_pick", "ia_sixp_next", " ",
                     IAMenu.Cond(() =>
@@ -246,7 +247,7 @@ namespace ImperialAutocracy
                         int page = IAPick.ClampPage(IAPick.GetPage("bupick"), list.Count);
                         return page + 1 < IAPick.PageCount(list.Count);
                     }),
-                    IAMenu.Act("Six.next", () =>
+                    IAMenu.ActPage("ia_six_pick", "Six.next", () =>
                     {
                         int total = BuPickList(PickBu()).Count;
                         IAPick.SetPage("bupick", IAPick.ClampPage(IAPick.GetPage("bupick"), total) + 1);

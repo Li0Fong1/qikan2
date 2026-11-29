@@ -74,6 +74,12 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => true), IAMenu.Act("System.toPromote", () => IAMenu.Open("ia_promote")), false, 2, false, null);
                 starter.AddGameMenuOption("ia_rank", "ia_rank_grant", "按军功普升爵位",
                     IAMenu.Cond(() => true), IAMenu.Act("System.promoteAll", () => PromoteAllByMerit()), false, 3, false, null);
+                starter.AddGameMenuOption("ia_rank", "ia_rank_junzhi", "军职除授（队将 → 太尉）",
+                    IAMenu.Cond(() => IA.Player != null),
+                    IAMenu.Act("System.toJunZhi", () => IAMenu.Open("ia_jz")), false, 4, false, null);
+                starter.AddGameMenuOption("ia_rank", "ia_rank_equip", "颁赐装备（按官职 / 爵位 / 军功 / 军职）",
+                    IAMenu.Cond(() => IA.Player != null),
+                    IAMenu.Act("System.toEquip", () => IAMenu.Open("ia_equip")), false, 5, false, null);
                 starter.AddGameMenuOption("ia_rank", "ia_rank_leave", "返回",
                     IAMenu.Cond(() => true), IAMenu.Act("System.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
 
@@ -89,7 +95,8 @@ namespace ImperialAutocracy
                         List<Hero> list = RankedByMerit();
                         if (idx >= list.Count) return "";
                         Hero h = list[idx];
-                        return (idx + 1) + ". " + NameOf(h) + " — " + RankNameOf(h) + " · 军功" + IA.GetInt(h, "merit");
+                        return (idx + 1) + ". " + NameOf(h) + " — " + RankNameOf(h) + " · " +
+                               IAJunZhi.NameOf(h) + " · 功 " + IA.GetInt(h, "merit");
                     });
                     starter.AddGameMenuOption("ia_rank_board", optId, " ",
                         IAMenu.Cond(() => idx < RankedByMerit().Count),
@@ -157,10 +164,11 @@ namespace ImperialAutocracy
                 });
                 starter.AddGameMenuOption("ia_office_pick", "ia_op_scope", " ",
                     IAMenu.Cond(() => true),
-                    IAMenu.Act("office.scope", () =>
+                    IAMenu.ActPage("ia_office_pick", "office.scope", () =>
                     {
                         IAPick.SetScope("officepick", IAPick.NextScope(IAPick.GetScope("officepick")));
                         IAPick.SetPage("officepick", 0);
+                        IAPick.Invalidate();
                     }), false, 8, false, null);
 
                 for (int i = 0; i < IAPick.PageSize; i++)
@@ -201,7 +209,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = OfficePickList(PickOffice());
                     int page = IAPick.ClampPage(IAPick.GetPage("officepick"), list.Count);
-                    return "◀ 上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
                 starter.AddGameMenuOption("ia_office_pick", "ia_op_prev", " ",
                     IAMenu.Cond(() =>
@@ -209,7 +217,7 @@ namespace ImperialAutocracy
                         List<Hero> list = OfficePickList(PickOffice());
                         return IAPick.ClampPage(IAPick.GetPage("officepick"), list.Count) > 0;
                     }),
-                    IAMenu.Act("office.prev", () =>
+                    IAMenu.ActPage("ia_office_pick", "office.prev", () =>
                     {
                         int total = OfficePickList(PickOffice()).Count;
                         IAPick.SetPage("officepick", IAPick.ClampPage(IAPick.GetPage("officepick"), total) - 1);
@@ -219,7 +227,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = OfficePickList(PickOffice());
                     int page = IAPick.ClampPage(IAPick.GetPage("officepick"), list.Count);
-                    return "下一页 ▶（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
                 starter.AddGameMenuOption("ia_office_pick", "ia_op_next", " ",
                     IAMenu.Cond(() =>
@@ -228,7 +236,7 @@ namespace ImperialAutocracy
                         int page = IAPick.ClampPage(IAPick.GetPage("officepick"), list.Count);
                         return page + 1 < IAPick.PageCount(list.Count);
                     }),
-                    IAMenu.Act("office.next", () =>
+                    IAMenu.ActPage("ia_office_pick", "office.next", () =>
                     {
                         int total = OfficePickList(PickOffice()).Count;
                         IAPick.SetPage("officepick", IAPick.ClampPage(IAPick.GetPage("officepick"), total) + 1);
@@ -274,6 +282,11 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => true), IAMenu.Act("System.backRank3", () => IAMenu.Open("ia_rank")), false, 99, false, null);
 
                 IA.Log("System menus registered: ia_rank / ia_rank_board / ia_office / ia_promote");
+
+                // 军职除授 + 颁赐装备（各自带子菜单）
+                IAJunZhi.Register(starter);
+                IAEquip.Register(starter);
+
                 IA.Safe("System.SelfTest", () =>
                 {
                     IA.Log("SELFTEST system: pool=" + OfficePool().Count +
@@ -478,6 +491,8 @@ namespace ImperialAutocracy
                 Hero p = IA.Player;
                 if (p == null) return;
                 AccrueDraftMerit(p);
+                // 军功按军职逐日累积：在军者点卯计功，功到自动叙职、够格自动晋爵。
+                IAJunZhi.AccrueDaily();
                 AutoAssignOffices(true);   // 每日静默补缺，不刷屏
             });
         }

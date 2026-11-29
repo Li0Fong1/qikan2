@@ -80,6 +80,12 @@ namespace ImperialAutocracy
                 // 地名宋化：全图城镇 / 城堡 / 村庄改为宋朝府州县名。
                 IASongNames.Apply();
 
+                // 人物宋化：全图英雄改汉名，家族改「X氏」（玩家自定名与本 Mod 生成的人不动）。
+                IAHeroNames.Apply();
+
+                // 装备库按当前 Mod 环境重建（换装 Mod 后重进即可刷新）
+                IAEquip.Reset();
+
                 // 进档先自愈一遍藩国：历史上建坏的家族（缺旗 / 缺族名 / 缺族长）
                 // 会让「家族」界面在原生层直接崩溃，这里提前补齐。
                 IA.Safe("Institution.RepairClans", () => IAClan.RepairAll());
@@ -158,7 +164,7 @@ namespace ImperialAutocracy
                 IAMenu.Cond(() => true), IAMenu.Act("inst.keju", () => IAMenu.Open("ia_keju")), false, 8, false, null);
             s.AddGameMenuOption("ia_inst", "ia_inst_neige", "内阁票拟",
                 IAMenu.Cond(() => true), IAMenu.Act("inst.neige", () => IAMenu.Open("ia_neige")), false, 9, false, null);
-            s.AddGameMenuOption("ia_inst", "ia_inst_noble", "五等爵位（公侯伯子男）",
+            s.AddGameMenuOption("ia_inst", "ia_inst_noble", "宋制爵位（开国男 … 亲王）",
                 IAMenu.Cond(() => true), IAMenu.Act("inst.noble", () => IAMenu.Open("ia_noble")), false, 10, false, null);
             s.AddGameMenuOption("ia_inst", "ia_inst_leave", "退朝",
                 IAMenu.Cond(() => true), IAMenu.Act("inst.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
@@ -211,10 +217,11 @@ namespace ImperialAutocracy
             });
             s.AddGameMenuOption("ia_inst_pick", "ia_ip_scope", " ",
                 IAMenu.Cond(() => true),
-                IAMenu.Act("ip.scope", () =>
+                IAMenu.ActPage("ia_inst_pick", "ip.scope", () =>
                 {
                     IAPick.SetScope("instpick", IAPick.NextScope(IAPick.GetScope("instpick")));
                     IAPick.SetPage("instpick", 0);
+                    IAPick.Invalidate();
                 }), false, 8, false, null);
 
             for (int i = 0; i < IAPick.PageSize; i++)
@@ -251,11 +258,11 @@ namespace ImperialAutocracy
             {
                 List<Hero> list = PickList();
                 int page = IAPick.ClampPage(IAPick.GetPage("instpick"), list.Count);
-                return "◀ 上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
             });
             s.AddGameMenuOption("ia_inst_pick", "ia_ip_prev", " ",
                 IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("instpick"), PickList().Count) > 0),
-                IAMenu.Act("ip.prev", () =>
+                IAMenu.ActPage("ia_inst_pick", "ip.prev", () =>
                 {
                     int total = PickList().Count;
                     IAPick.SetPage("instpick", IAPick.ClampPage(IAPick.GetPage("instpick"), total) - 1);
@@ -265,7 +272,7 @@ namespace ImperialAutocracy
             {
                 List<Hero> list = PickList();
                 int page = IAPick.ClampPage(IAPick.GetPage("instpick"), list.Count);
-                return "下一页 ▶（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
             });
             s.AddGameMenuOption("ia_inst_pick", "ia_ip_next", " ",
                 IAMenu.Cond(() =>
@@ -274,7 +281,7 @@ namespace ImperialAutocracy
                     int page = IAPick.ClampPage(IAPick.GetPage("instpick"), list.Count);
                     return page + 1 < IAPick.PageCount(list.Count);
                 }),
-                IAMenu.Act("ip.next", () =>
+                IAMenu.ActPage("ia_inst_pick", "ip.next", () =>
                 {
                     int total = PickList().Count;
                     IAPick.SetPage("instpick", IAPick.ClampPage(IAPick.GetPage("instpick"), total) + 1);
@@ -337,21 +344,21 @@ namespace ImperialAutocracy
                     }), false, 1 + i, false, null);
             }
 
-            s.AddGameMenuOption("ia_jx", "ia_jx_prev", "◀ 上一页",
+            s.AddGameMenuOption("ia_jx", "ia_jx_prev", "上一页",
                 IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("jxpage"), Commanderies().Count) > 0),
-                IAMenu.Act("jx.prev", () =>
+                IAMenu.ActPage("ia_jx", "jx.prev", () =>
                 {
                     int total = Commanderies().Count;
                     IAPick.SetPage("jxpage", IAPick.ClampPage(IAPick.GetPage("jxpage"), total) - 1);
                 }), false, 9, false, null);
-            s.AddGameMenuOption("ia_jx", "ia_jx_next", "下一页 ▶",
+            s.AddGameMenuOption("ia_jx", "ia_jx_next", "下一页",
                 IAMenu.Cond(() =>
                 {
                     int total = Commanderies().Count;
                     int page = IAPick.ClampPage(IAPick.GetPage("jxpage"), total);
                     return page + 1 < IAPick.PageCount(total);
                 }),
-                IAMenu.Act("jx.next", () =>
+                IAMenu.ActPage("ia_jx", "jx.next", () =>
                 {
                     int total = Commanderies().Count;
                     IAPick.SetPage("jxpage", IAPick.ClampPage(IAPick.GetPage("jxpage"), total) + 1);
@@ -448,21 +455,21 @@ namespace ImperialAutocracy
                     }),
                     IAMenu.Act("kjl.noop:" + i, () => { }), false, i, false, null);
             }
-            s.AddGameMenuOption("ia_keju_list", "ia_kjl_prev", "◀ 上一页",
+            s.AddGameMenuOption("ia_keju_list", "ia_kjl_prev", "上一页",
                 IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("kjpage"), JinshiList().Count) > 0),
-                IAMenu.Act("kjl.prev", () =>
+                IAMenu.ActPage("ia_keju_list", "kjl.prev", () =>
                 {
                     int total = JinshiList().Count;
                     IAPick.SetPage("kjpage", IAPick.ClampPage(IAPick.GetPage("kjpage"), total) - 1);
                 }), false, 9, false, null);
-            s.AddGameMenuOption("ia_keju_list", "ia_kjl_next", "下一页 ▶",
+            s.AddGameMenuOption("ia_keju_list", "ia_kjl_next", "下一页",
                 IAMenu.Cond(() =>
                 {
                     int total = JinshiList().Count;
                     int page = IAPick.ClampPage(IAPick.GetPage("kjpage"), total);
                     return page + 1 < IAPick.PageCount(total);
                 }),
-                IAMenu.Act("kjl.next", () =>
+                IAMenu.ActPage("ia_keju_list", "kjl.next", () =>
                 {
                     int total = JinshiList().Count;
                     IAPick.SetPage("kjpage", IAPick.ClampPage(IAPick.GetPage("kjpage"), total) + 1);
@@ -529,18 +536,18 @@ namespace ImperialAutocracy
 
         private void RegisterNoble(CampaignGameStarter s)
         {
-            s.AddGameMenu("ia_noble", "五等爵 · 公侯伯子男",
+            s.AddGameMenu("ia_noble", "宋制爵位 · 开国男至亲王",
                 a => IAMenu.RefreshMenu("ia_noble"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
 
             IAMenu.Text("ia_nb_status", () => NobleSummary());
             s.AddGameMenuOption("ia_noble", "ia_nb_status", " ",
                 IAMenu.Cond(() => true), IAMenu.Act("nb.noop", () => { }), false, 0, false, null);
 
-            for (int lv = 1; lv <= 5; lv++)
+            for (int lv = 1; lv <= IARanks.MaxLevel; lv++)
             {
                 int level = lv;
                 string optId = "ia_nb_lv" + lv;
-                IAMenu.Text(optId, () => "封" + IARanks.Names[level] + "：军功 " + IARanks.Thresholds[level] +
+                IAMenu.Text(optId, () => "封「" + IARanks.Names[level] + "」· 军功 " + IARanks.Thresholds[level] +
                                         " · " + IARanks.Privilege[level]);
                 s.AddGameMenuOption("ia_noble", optId, " ",
                     IAMenu.Cond(() => true),
@@ -553,7 +560,7 @@ namespace ImperialAutocracy
             }
 
             s.AddGameMenuOption("ia_noble", "ia_nb_pay", "发放本年爵俸",
-                IAMenu.Cond(() => true), IAMenu.Act("nb.pay", () => IARanks.PayStipends()), false, 6, false, null);
+                IAMenu.Cond(() => true), IAMenu.Act("nb.pay", () => IARanks.PayStipends()), false, 12, false, null);
             s.AddGameMenuOption("ia_noble", "ia_nb_leave", "返回上一步",
                 IAMenu.Cond(() => true), IAMenu.Act("nb.leave", () => IAMenu.Open("ia_inst")), false, 99, false, null);
         }
@@ -1331,19 +1338,16 @@ namespace ImperialAutocracy
             return IA.Safe("Inst.NobleSummary", () =>
             {
                 var list = IARanks.NobleHolders(IA.Player);
-                int m = 0, z = 0, b = 0, hh = 0, g = 0;
+                var counts = new int[IARanks.MaxLevel + 1];
                 foreach (Hero x in list)
                 {
-                    switch (IARanks.LevelOf(x))
-                    {
-                        case 1: m++; break;
-                        case 2: z++; break;
-                        case 3: b++; break;
-                        case 4: hh++; break;
-                        case 5: g++; break;
-                    }
+                    int lv = IARanks.LevelOf(x);
+                    if (lv >= 0 && lv <= IARanks.MaxLevel) counts[lv]++;
                 }
-                return "公爵 " + g + " · 侯爵 " + hh + " · 伯爵 " + b + " · 子爵 " + z + " · 男爵 " + m;
+                string s = "";
+                for (int i = IARanks.MaxLevel; i >= 1; i--)
+                    if (counts[i] > 0) s += IARanks.Names[i] + " " + counts[i] + " · ";
+                return s.Length == 0 ? "朝中尚无封爵（军职计功，功到自封）" : s.TrimEnd(' ', '·');
             }, "");
         }
     }

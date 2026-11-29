@@ -7,37 +7,59 @@ using TaleWorlds.CampaignSystem.Settlements;
 namespace ImperialAutocracy
 {
     /// <summary>
-    /// 五等爵：公 · 侯 · 伯 · 子 · 男。
+    /// 宋代爵制。
     ///
-    /// 旧版是「士卒→伍长→…→亲王」的十级阶梯，本质是军衔，不是爵位。
-    /// 本版按唐宋制度重划：只有五等爵，加「无爵（白身）」共六级；
-    /// 爵位靠军功累积，且带三条实际待遇：
-    ///   1) 食俸：每日由国库支给（公爵 300 金 / 日，男爵 10 金 / 日）；
-    ///   2) 开府：伯爵以上可任郡守，侯爵以上可入三省六部，公爵可开府建牙；
-    ///   3) 世袭：本人身故后由长子降一等承袭，无子则爵除。
-    /// 爵位数据存于角色百科元数据 <c>nrank</c>，随存档保存。
+    /// 宋承唐制而更细，爵分十二等；落到本 Mod 取其中用得上的八等（另加「白身」）：
+    ///   开国男 → 开国子 → 开国伯 → 开国侯 → 开国公 → 郡公 → 郡王 → 亲王
+    /// 前三等（男、子、伯）为「开国爵」，食邑三百至七百户；侯以上渐重；
+    /// 国公、郡公、郡王、亲王为高等爵，非军功极著者不封。
+    ///
+    /// 三条实际待遇：
+    ///   1) 食俸：每日由国库支给（亲王 600 金/日，开国男 10 金/日）；
+    ///   2) 开府：开国侯以上可任郡守，开国公以上可入三省六部，郡王可开府建牙；
+    ///   3) 世袭：本人身故后由最年长子女降一等承袭，无子女则爵除。
+    ///
+    /// 爵位存于角色百科元数据 <c>nrank</c>；<c>nrv</c> 记录爵制版本，用于旧档折算。
     /// </summary>
     internal static class IARanks
     {
         internal const string MetaLevel = "nrank";
-        internal const string MetaSeal = "seal";      // 封号（X国公 / X侯 …）
+        internal const string MetaSeal = "seal";       // 封号（开封 / 陈留 …）
+        internal const string MetaVer = "nrv";         // 爵制版本
 
-        /// <summary>0=白身，1=男，2=子，3=伯，4=侯，5=公。</summary>
-        internal static readonly string[] Names = { "白身", "男爵", "子爵", "伯爵", "侯爵", "公爵" };
-        internal static readonly string[] Suffix = { "", "男", "子", "伯", "侯", "公" };
-        internal static readonly int[] Thresholds = { 0, 40, 120, 300, 700, 1500 };
-        internal static readonly int[] Stipend = { 0, 10, 25, 60, 150, 300 };
+        /// <summary>0=白身，1..8 = 开国男…亲王。</summary>
+        internal static readonly string[] Names =
+        {
+            "白身", "开国男", "开国子", "开国伯", "开国侯", "开国公", "郡公", "郡王", "亲王",
+        };
 
-        /// <summary>爵位品秩说明，用于菜单展示。</summary>
+        /// <summary>封号后缀，用于拼「开封开国男」「开封国公」「开封郡王」。</summary>
+        internal static readonly string[] Suffix = { "", "男", "子", "伯", "侯", "公", "公", "王", "王" };
+
+        /// <summary>晋爵所需军功。军功由军职按日累积（见 IAJunZhi），战功另有加成。</summary>
+        internal static readonly int[] Thresholds = { 0, 60, 180, 420, 900, 1600, 2600, 4000, 6000 };
+
+        /// <summary>食俸（金 / 日）。</summary>
+        internal static readonly int[] Stipend = { 0, 10, 20, 40, 80, 140, 220, 350, 600 };
+
+        /// <summary>食邑（户），仅作门第显示。</summary>
+        internal static readonly int[] Shiyi = { 0, 300, 500, 700, 1000, 1500, 2000, 3000, 5000 };
+
+        /// <summary>爵位待遇说明，用于菜单展示。</summary>
         internal static readonly string[] Privilege =
         {
             "平民",
-            "食俸 10 金/日",
-            "食俸 25 金/日",
-            "可任郡守 · 食俸 60 金/日",
-            "可入三省六部 · 食俸 150 金/日",
-            "开府建牙 · 食俸 300 金/日",
+            "食邑三百户 · 食俸 10 金/日",
+            "食邑五百户 · 食俸 20 金/日",
+            "食邑七百户 · 食俸 40 金/日",
+            "食邑千户 · 可任郡守 · 食俸 80 金/日",
+            "食邑千五百户 · 可入三省六部 · 食俸 140 金/日",
+            "食邑二千户 · 开府置僚 · 食俸 220 金/日",
+            "食邑三千户 · 领一州事 · 食俸 350 金/日",
+            "食邑五千户 · 亲王之尊 · 食俸 600 金/日",
         };
+
+        internal const int MaxLevel = 8;
 
         // ------------------------------------------------------------------
         // 读取 / 迁移
@@ -48,30 +70,58 @@ namespace ImperialAutocracy
             return IA.Safe("IARanks.LevelOf", () =>
             {
                 if (h == null) return 0;
+
                 string raw = IA.GetMeta(h, MetaLevel);
                 int v;
                 if (!string.IsNullOrEmpty(raw) && int.TryParse(raw, out v))
+                {
+                    if (IA.GetMeta(h, MetaVer) == null) v = UpgradeFromFive(v, h);
                     return Clamp(v);
+                }
 
-                // 旧档迁移：老 "rank" 是 0..9 的十级军衔，折算到五等爵。
+                // 更早的旧档：老 "rank" 是 0..9 的十级军衔，先折成五等爵。
                 int old = IA.GetInt(h, "rank", -1);
                 if (old < 0) return 0;
                 int mapped;
                 if (old <= 4) mapped = 0;        // 士卒..军侯 视为白身
-                else if (old == 5) mapped = 1;   // 关内侯 → 男
-                else if (old == 6) mapped = 2;   // 亭侯   → 子
-                else if (old == 7) mapped = 3;   // 县侯   → 伯
-                else if (old == 8) mapped = 4;   // 郡王   → 侯
-                else mapped = 5;                 // 亲王   → 公
+                else if (old == 5) mapped = 1;   // 关内侯 → 开国男
+                else if (old == 6) mapped = 2;   // 亭侯   → 开国子
+                else if (old == 7) mapped = 3;   // 县侯   → 开国伯
+                else if (old == 8) mapped = 5;   // 郡王   → 开国公
+                else mapped = 7;                 // 亲王   → 郡王
                 IA.SetInt(h, MetaLevel, mapped);
+                IA.SetMeta(h, MetaVer, "2");
                 return mapped;
             }, 0);
+        }
+
+        /// <summary>1.7 的五等爵（公侯伯子男）折算到宋制八等；同时把军功补到门槛。</summary>
+        private static int UpgradeFromFive(int old, Hero h)
+        {
+            int mapped;
+            switch (old)
+            {
+                case 1: mapped = 1; break;   // 男 → 开国男
+                case 2: mapped = 2; break;   // 子 → 开国子
+                case 3: mapped = 3; break;   // 伯 → 开国伯
+                case 4: mapped = 4; break;   // 侯 → 开国侯
+                case 5: mapped = 6; break;   // 公 → 郡公
+                default: mapped = 0; break;
+            }
+            if (h != null)
+            {
+                IA.SetInt(h, MetaLevel, mapped);
+                IA.SetMeta(h, MetaVer, "2");
+                int merit = IA.GetInt(h, "merit");
+                if (merit < Thresholds[mapped]) IA.SetInt(h, "merit", Thresholds[mapped]);
+            }
+            return mapped;
         }
 
         private static int Clamp(int v)
         {
             if (v < 0) return 0;
-            if (v > 5) return 5;
+            if (v > MaxLevel) return MaxLevel;
             return v;
         }
 
@@ -85,7 +135,7 @@ namespace ImperialAutocracy
             return NameOfLevel(LevelOf(h));
         }
 
-        /// <summary>封号：优先用「X国公 / X侯」这种带地名的写法，没有封地就用姓氏。</summary>
+        /// <summary>封号：有封地用封地首二字（开封开国男 / 开封郡王），无封地用姓氏。</summary>
         internal static string TitleOf(Hero h)
         {
             return IA.Safe("IARanks.TitleOf", () =>
@@ -95,8 +145,12 @@ namespace ImperialAutocracy
                 string seal = IA.GetMeta(h, MetaSeal);
                 if (string.IsNullOrEmpty(seal)) seal = DefaultSeal(h, lv);
                 if (string.IsNullOrEmpty(seal)) return Names[lv];
-                if (lv >= 3) return seal + Suffix[lv];          // 晋国公 / 陈留侯 / 平原伯
-                return "开国" + seal + Suffix[lv];              // 开国县男 / 开国子
+
+                if (lv <= 4) return seal + "开国" + Suffix[lv];        // 开封开国男
+                if (lv == 5) return seal + "国公";                     // 开封国公
+                if (lv == 6) return seal + "郡公";                     // 开封郡公
+                if (lv == 7) return seal + "郡王";                     // 开封郡王
+                return seal + "亲王";                                  // 开封亲王
             }, "白身");
         }
 
@@ -173,7 +227,7 @@ namespace ImperialAutocracy
             }, false);
         }
 
-        /// <summary>主动册封（玩家花钱买爵），每级 800 金。</summary>
+        /// <summary>主动册封（玩家花钱买爵），逐级累加费用。</summary>
         internal static bool Ennoble(Hero h, int level)
         {
             return IA.Safe("IARanks.Ennoble", () =>
@@ -185,7 +239,7 @@ namespace ImperialAutocracy
                 if (level <= cur) { IA.Notify(Name(h) + " 现为" + Names[cur] + "，无须再封。"); return false; }
 
                 int cost = 0;
-                for (int i = cur + 1; i <= level; i++) cost += 600 + i * 200;
+                for (int i = cur + 1; i <= level; i++) cost += 500 + i * 250;
                 if (p.Gold < cost)
                 {
                     IA.Notify("国库不足：册封至" + Names[level] + "需 " + cost + " 金。");
@@ -194,6 +248,9 @@ namespace ImperialAutocracy
                 p.ChangeHeroGold(-cost);
                 IA.SetInt(h, MetaLevel, level);
                 IA.SetMeta(h, MetaSeal, "");
+                // 册封即视为功及此爵，军功补到门槛，免得下一日又被「按军功普升」顶回去
+                int merit = IA.GetInt(h, "merit");
+                if (merit < Thresholds[level]) IA.SetInt(h, "merit", Thresholds[level]);
                 try { h.AddPower((level - cur) * 4f); } catch { }
                 try { ChangeRelationAction.ApplyPlayerRelation(h, level - cur, true, true); } catch { }
                 IA.Notify("诰封 " + Name(h) + " 为「" + TitleOf(h) + "」，赐金印紫绶。");
@@ -289,8 +346,10 @@ namespace ImperialAutocracy
 
                 int pass = lv - 1;
                 IA.SetInt(heir, MetaLevel, pass);
+                IA.SetMeta(heir, MetaVer, "2");
                 IA.SetMeta(heir, MetaSeal, IA.GetMeta(dead, MetaSeal) ?? "");
-                IA.SetInt(heir, "merit", Math.Max(IA.GetInt(heir, "merit"), Thresholds[pass]));
+                int merit = IA.GetInt(heir, "merit");
+                if (merit < Thresholds[pass]) IA.SetInt(heir, "merit", Thresholds[pass]);
                 IA.Notify(Name(heir) + " 承袭先爵，降封为「" + TitleOf(heir) + "」。");
                 IA.Log("Inherit: " + Name(heir) + " <- " + Name(dead) + " level " + pass);
             });
@@ -301,7 +360,7 @@ namespace ImperialAutocracy
             return IA.Safe("IARanks.Name", () => (h != null && h.Name != null) ? h.Name.ToString() : "（无名）", "（无名）");
         }
 
-        /// <summary>菜单用一行：爵位 · 封号 · 军功。</summary>
+        /// <summary>菜单用一行：封号 · 军功。</summary>
         internal static string Line(Hero h)
         {
             int lv = LevelOf(h);
