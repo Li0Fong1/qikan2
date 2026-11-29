@@ -300,6 +300,7 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => true), IAMenu.Act("jzp.leave", () => IAMenu.Open("ia_jz")), false, 99, false, null);
 
                 IA.Log("IAJunZhi menus registered: ia_jz / ia_jz_pick");
+                IA.Log("SELFTEST junzhi: " + StatusLine() + " · 可授队将 " + CountAppointable(1) + " 人");
             });
         }
 
@@ -318,6 +319,13 @@ namespace ImperialAutocracy
         {
             int n = 0;
             foreach (Hero h in PickList()) if (LevelOf(h) == level) n++;
+            return n;
+        }
+
+        private static int CountAppointable(int level)
+        {
+            int n = 0;
+            foreach (Hero h in PickList()) if (CanAppoint(h, level)) n++;
             return n;
         }
 

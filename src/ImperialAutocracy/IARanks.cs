@@ -215,6 +215,7 @@ namespace ImperialAutocracy
                 if (newLv <= oldLv) return false;
 
                 IA.SetInt(h, MetaLevel, newLv);
+                IA.SetMeta(h, MetaVer, "2");
                 IA.SetMeta(h, MetaSeal, "");         // 换爵位重新取封号
                 try { h.AddPower((newLv - oldLv) * 4f); } catch { }
 
@@ -247,6 +248,7 @@ namespace ImperialAutocracy
                 }
                 p.ChangeHeroGold(-cost);
                 IA.SetInt(h, MetaLevel, level);
+                IA.SetMeta(h, MetaVer, "2");
                 IA.SetMeta(h, MetaSeal, "");
                 // 册封即视为功及此爵，军功补到门槛，免得下一日又被「按军功普升」顶回去
                 int merit = IA.GetInt(h, "merit");

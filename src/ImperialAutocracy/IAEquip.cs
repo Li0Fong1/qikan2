@@ -385,6 +385,17 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => true), IAMenu.Act("eq.leave", () => IAMenu.Open("ia_rank")), false, 99, false, null);
 
                 IA.Log("IAEquip menus registered: ia_equip");
+
+                // 开场即建一次装备库并把家底写进日志：不必打开菜单也能核对是否取到物品
+                IA.Safe("IAEquip.SelfTest", () =>
+                {
+                    string line = StatusLine();
+                    Hero p = IA.Player;
+                    string sample = "";
+                    if (p != null) sample = " · 朕：官职品 " + OfficeGrade(p) + " 爵 " + IARanks.LevelOf(p) +
+                                            " 职 " + IAJunZhi.LevelOf(p) + " → 综合 " + GradeOf(p, "max") + " 品";
+                    IA.Log("SELFTEST equip: " + line + sample);
+                });
             });
         }
 
