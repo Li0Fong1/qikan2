@@ -94,14 +94,14 @@ namespace ImperialAutocracy
                         Hero h = list[idx];
                         return (idx + 1) + ". " + NameOf(h) + " — " + RankNameOf(h) + " · 军功" + IA.GetInt(h, "merit");
                     });
-                    starter.AddGameMenuOption("ia_rank_board", optId, "…",
+                    starter.AddGameMenuOption("ia_rank_board", optId, " ",
                         IAMenu.Cond(() => idx < RankedByMerit().Count),
                         IAMenu.Act("board.noop", () => { }), false, i, false, null);
                 }
                 IAMenu.Text("ia_board_hint", () => RankedByMerit().Count == 0
                     ? "军功榜尚空：军功只在战斗结算时累积（人头／先登／斩将／夺旗／破军）。"
                     : "");
-                starter.AddGameMenuOption("ia_rank_board", "ia_board_hint", "…",
+                starter.AddGameMenuOption("ia_rank_board", "ia_board_hint", " ",
                     IAMenu.Cond(() => RankedByMerit().Count == 0),
                     IAMenu.Act("board.noop", () => { }), false, 20, false, null);
                 starter.AddGameMenuOption("ia_rank_board", "ia_board_leave", "返回上一步",
@@ -112,7 +112,7 @@ namespace ImperialAutocracy
                     a => IAMenu.RefreshMenu("ia_office"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
 
                 IAMenu.Text("ia_office_status", () => OfficeStatusLine());
-                starter.AddGameMenuOption("ia_office", "ia_office_status", "…",
+                starter.AddGameMenuOption("ia_office", "ia_office_status", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("office.noop", () => { }), false, 0, false, null);
 
                 string[] offices = { "scout", "engineer", "surgeon", "quartermaster", "navigator" };
@@ -128,7 +128,7 @@ namespace ImperialAutocracy
                         return label + "：现任 " + (cur != null ? NameOf(cur) : "空缺") +
                                " ｜ 可择 " + OfficeCandidates(office).Count + " 人";
                     });
-                    starter.AddGameMenuOption("ia_office", optId, "…",
+                    starter.AddGameMenuOption("ia_office", optId, " ",
                         IAMenu.Cond(() => IA.Player != null),
                         IAMenu.Act("office.open:" + office, () =>
                         {
@@ -158,7 +158,7 @@ namespace ImperialAutocracy
                            "（点此切换为「" + IAPick.ScopeLabel(IAPick.NextScope(scope)) + "」）" +
                            " ｜ 共 " + total + " 人 · 第 " + (page + 1) + "/" + IAPick.PageCount(total) + " 页";
                 });
-                starter.AddGameMenuOption("ia_office_pick", "ia_op_scope", "…",
+                starter.AddGameMenuOption("ia_office_pick", "ia_op_scope", " ",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("office.scope", () =>
                     {
@@ -182,7 +182,7 @@ namespace ImperialAutocracy
                                "（能力 " + OfficeScore(h, office) + " · " + ClanLabel(h) + "）" +
                                (ServeReady(h) ? " · 在麾下" : "");
                     });
-                    starter.AddGameMenuOption("ia_office_pick", optId, "…",
+                    starter.AddGameMenuOption("ia_office_pick", optId, " ",
                         IAMenu.Cond(() =>
                         {
                             string office = PickOffice();
@@ -206,7 +206,7 @@ namespace ImperialAutocracy
                     int page = IAPick.ClampPage(IAPick.GetPage("officepick"), list.Count);
                     return "◀ 上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
-                starter.AddGameMenuOption("ia_office_pick", "ia_op_prev", "…",
+                starter.AddGameMenuOption("ia_office_pick", "ia_op_prev", " ",
                     IAMenu.Cond(() =>
                     {
                         List<Hero> list = OfficePickList(PickOffice());
@@ -224,7 +224,7 @@ namespace ImperialAutocracy
                     int page = IAPick.ClampPage(IAPick.GetPage("officepick"), list.Count);
                     return "下一页 ▶（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
-                starter.AddGameMenuOption("ia_office_pick", "ia_op_next", "…",
+                starter.AddGameMenuOption("ia_office_pick", "ia_op_next", " ",
                     IAMenu.Cond(() =>
                     {
                         List<Hero> list = OfficePickList(PickOffice());
@@ -238,7 +238,7 @@ namespace ImperialAutocracy
                     }), false, 10, false, null);
 
                 IAMenu.Text("ia_op_hint", () => OfficePickHint());
-                starter.AddGameMenuOption("ia_office_pick", "ia_op_hint", "…",
+                starter.AddGameMenuOption("ia_office_pick", "ia_op_hint", " ",
                     IAMenu.Cond(() => OfficePickList(PickOffice()).Count == 0),
                     IAMenu.Act("office.pick.noop", () => { }), false, 20, false, null);
                 starter.AddGameMenuOption("ia_office_pick", "ia_op_leave", "返回上一步（重选职位）",
@@ -259,7 +259,7 @@ namespace ImperialAutocracy
                         string nm = el.Character != null ? el.Character.Name.ToString() : "士卒";
                         return "赐名授爵：" + nm + "（军功 " + IA.GetInt(IA.Player, "draftmerit") + " / " + DraftMeritToPromote + "）";
                     });
-                    starter.AddGameMenuOption("ia_promote", optId, "…",
+                    starter.AddGameMenuOption("ia_promote", optId, " ",
                         IAMenu.Cond(() => idx < PromotableTroops().Count),
                         IAMenu.Act("promote.consequence:" + i, () =>
                         {
@@ -270,7 +270,7 @@ namespace ImperialAutocracy
                 IAMenu.Text("ia_promote_hint", () => PromotableTroops().Count == 0
                     ? "暂无可拔擢的士卒：需部队中有足够资历的老兵（军功累计达标后自动出现在此）。"
                     : "");
-                starter.AddGameMenuOption("ia_promote", "ia_promote_hint", "…",
+                starter.AddGameMenuOption("ia_promote", "ia_promote_hint", " ",
                     IAMenu.Cond(() => PromotableTroops().Count == 0),
                     IAMenu.Act("promote.noop", () => { }), false, 20, false, null);
                 starter.AddGameMenuOption("ia_promote", "ia_promote_leave", "返回上一步",
@@ -509,6 +509,7 @@ namespace ImperialAutocracy
         {
             IA.Safe("System.OnDailyTick", () =>
             {
+                if (!IATick.OncePerDay("system.daily")) return;
                 Hero p = IA.Player;
                 if (p == null) return;
                 AccrueDraftMerit(p);

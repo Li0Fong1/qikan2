@@ -36,6 +36,10 @@ namespace ImperialAutocracy
                 CampaignGameStarter starter = starterObject as CampaignGameStarter;
                 if (starter == null) return;
 
+                // 读档/开档都要清空幂等闸门，否则旧档的「今天已结算」会挡住新档。
+                IATick.ResetAll();
+                ImperialCourtBehavior.ResetSessionLocks();
+
                 starter.AddBehavior(new ImperialCourtBehavior());
                 IA.Log("ImperialCourtBehavior registered. (via " + source + ")");
                 starter.AddBehavior(new ImperialSystemBehavior());

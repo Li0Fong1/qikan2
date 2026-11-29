@@ -64,7 +64,9 @@ namespace ImperialAutocracy
             {
                 foreach (MobileParty mp in MobileParty.All)
                 {
-                    if (mp == null || !mp.IsActive || mp.LeaderHero == null) continue;
+                    // 不要求 IsActive：刚创建/在城内驻留的队伍可能是 inactive，
+                    // 但仍是我们的军，状态行与纠偏都应把它算进来。
+                    if (mp == null || mp.LeaderHero == null) continue;
                     if (mp.StringId == null || !mp.StringId.StartsWith("ia_cmd_")) continue;
                     list.Add(mp);
                 }

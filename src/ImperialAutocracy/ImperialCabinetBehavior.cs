@@ -81,7 +81,7 @@ namespace ImperialAutocracy
                     a => IAMenu.RefreshMenu("ia_cabinet"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
 
                 IAMenu.Text("ia_cab_status", () => CabinetStatusLine());
-                s.AddGameMenuOption("ia_cabinet", "ia_cab_status", "…",
+                s.AddGameMenuOption("ia_cabinet", "ia_cab_status", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("Cab.noop", () => { }), false, 0, false, null);
 
                 s.AddGameMenuOption("ia_cabinet", "ia_cab_aux", "招揽辅臣（自创人才）",
@@ -107,7 +107,7 @@ namespace ImperialAutocracy
                     a => IAMenu.RefreshMenu("ia_aux_pick"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
 
                 IAMenu.Text("ia_aux_status", () => AuxStatusLine());
-                s.AddGameMenuOption("ia_aux_pick", "ia_aux_status", "…",
+                s.AddGameMenuOption("ia_aux_pick", "ia_aux_status", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("Aux.noop", () => { }), false, 0, false, null);
 
                 for (int i = 0; i < AuxTypes.Length; i++)
@@ -119,13 +119,13 @@ namespace ImperialAutocracy
                         AuxType t = AuxTypes[idx];
                         return "招揽" + t.Title + "（" + AuxCost + " 金）· " + t.Desc + " · 现存 " + AuxOfType(t.Key).Count + " 人";
                     });
-                    s.AddGameMenuOption("ia_aux_pick", optId, "…",
+                    s.AddGameMenuOption("ia_aux_pick", optId, " ",
                         IAMenu.Cond(() => CanRecruitAux()),
                         IAMenu.Act("Aux.recruit:" + AuxTypes[i].Key, () => RecruitAux(AuxTypes[idx].Key)), false, 1 + i, false, null);
                 }
 
                 IAMenu.Text("ia_aux_list", () => AuxListLine());
-                s.AddGameMenuOption("ia_aux_pick", "ia_aux_list", "…",
+                s.AddGameMenuOption("ia_aux_pick", "ia_aux_list", " ",
                     IAMenu.Cond(() => AuxListLine() != ""), IAMenu.Act("Aux.noop2", () => { }), false, 8, false, null);
                 s.AddGameMenuOption("ia_aux_pick", "ia_aux_leave", "返回上一步",
                     IAMenu.Cond(() => true), IAMenu.Act("Aux.back", () => IAMenu.Open("ia_cabinet")), false, 99, false, null);
@@ -135,7 +135,7 @@ namespace ImperialAutocracy
                     a => IAMenu.RefreshMenu("ia_six"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
 
                 IAMenu.Text("ia_six_status", () => SixStatusLine());
-                s.AddGameMenuOption("ia_six", "ia_six_status", "…",
+                s.AddGameMenuOption("ia_six", "ia_six_status", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("Six.noop", () => { }), false, 0, false, null);
 
                 for (int i = 0; i < BuKeys.Length; i++)
@@ -147,7 +147,7 @@ namespace ImperialAutocracy
                         Hero h = BuHolder(BuKeys[idx]);
                         return BuNames[idx] + "：" + (h != null ? NameOf(h) : "空缺") + " · " + BuDuties[idx];
                     });
-                    s.AddGameMenuOption("ia_six", optId, "…",
+                    s.AddGameMenuOption("ia_six", optId, " ",
                         IAMenu.Cond(() => IsRuler()),
                         IAMenu.Act("Six.pick:" + BuKeys[i], () =>
                         {
@@ -177,7 +177,7 @@ namespace ImperialAutocracy
                            "（点此切换为「" + IAPick.ScopeLabel(IAPick.NextScope(scope)) + "」）· 共 " + total +
                            " 人 · 第 " + (page + 1) + "/" + IAPick.PageCount(total) + " 页";
                 });
-                s.AddGameMenuOption("ia_six_pick", "ia_sixp_scope", "…",
+                s.AddGameMenuOption("ia_six_pick", "ia_sixp_scope", " ",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("Six.scope", () =>
                     {
@@ -199,7 +199,7 @@ namespace ImperialAutocracy
                         return "［" + IAPick.RelationTag(h, IA.Player) + "］拜 " + NameOf(h) + " 为" + BuNameOf(PickBu()) +
                                "尚书（才干 " + BuScore(h, PickBu()) + " · " + ClanOf(h) + "）";
                     });
-                    s.AddGameMenuOption("ia_six_pick", optId, "…",
+                    s.AddGameMenuOption("ia_six_pick", optId, " ",
                         IAMenu.Cond(() =>
                         {
                             List<Hero> list = BuPickList(PickBu());
@@ -221,7 +221,7 @@ namespace ImperialAutocracy
                     int page = IAPick.ClampPage(IAPick.GetPage("bupick"), list.Count);
                     return "◀ 上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
-                s.AddGameMenuOption("ia_six_pick", "ia_sixp_prev", "…",
+                s.AddGameMenuOption("ia_six_pick", "ia_sixp_prev", " ",
                     IAMenu.Cond(() =>
                     {
                         List<Hero> list = BuPickList(PickBu());
@@ -239,7 +239,7 @@ namespace ImperialAutocracy
                     int page = IAPick.ClampPage(IAPick.GetPage("bupick"), list.Count);
                     return "下一页 ▶（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
                 });
-                s.AddGameMenuOption("ia_six_pick", "ia_sixp_next", "…",
+                s.AddGameMenuOption("ia_six_pick", "ia_sixp_next", " ",
                     IAMenu.Cond(() =>
                     {
                         List<Hero> list = BuPickList(PickBu());
@@ -254,7 +254,7 @@ namespace ImperialAutocracy
 
                 IAMenu.Text("ia_sixp_hint", () => BuPickList(PickBu()).Count == 0
                     ? "此范围暂无可任之人。点上方「人选范围」切换，或先招揽辅臣。" : "");
-                s.AddGameMenuOption("ia_six_pick", "ia_sixp_hint", "…",
+                s.AddGameMenuOption("ia_six_pick", "ia_sixp_hint", " ",
                     IAMenu.Cond(() => BuPickList(PickBu()).Count == 0),
                     IAMenu.Act("Six.noop", () => { }), false, 20, false, null);
                 s.AddGameMenuOption("ia_six_pick", "ia_sixp_leave", "返回上一步（重选部院）",
@@ -266,7 +266,7 @@ namespace ImperialAutocracy
 
                 IAMenu.Text("ia_order_hint", () => Commanders().Count == 0
                     ? "尚无独立领兵之将。先到「王庭朝政 · 任命伙伴独立领兵」授兵建号。" : "");
-                s.AddGameMenuOption("ia_order", "ia_order_hint", "…",
+                s.AddGameMenuOption("ia_order", "ia_order_hint", " ",
                     IAMenu.Cond(() => Commanders().Count == 0),
                     IAMenu.Act("Ord.noop", () => { }), false, 0, false, null);
 
@@ -282,7 +282,7 @@ namespace ImperialAutocracy
                         return "调遣 " + NameOf(mp.LeaderHero) + "（兵 " + TroopCount(mp) + "）· " +
                                StanceText(mp);
                     });
-                    s.AddGameMenuOption("ia_order", optId, "…",
+                    s.AddGameMenuOption("ia_order", optId, " ",
                         IAMenu.Cond(() => idx < Commanders().Count),
                         IAMenu.Act("Ord.pick:" + i, () =>
                         {
@@ -303,7 +303,7 @@ namespace ImperialAutocracy
                     return mp == null ? "目标已失。" :
                         "受诏之将：" + NameOf(mp.LeaderHero) + "（兵 " + TroopCount(mp) + "）· " + StanceText(mp);
                 });
-                s.AddGameMenuOption("ia_order_do", "ia_orddo_who", "…",
+                s.AddGameMenuOption("ia_order_do", "ia_orddo_who", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("Ord.noop2", () => { }), false, 0, false, null);
 
                 s.AddGameMenuOption("ia_order_do", "ia_ord_attack", "急诏：进军最近敌城，见敌即击",
@@ -333,13 +333,13 @@ namespace ImperialAutocracy
                         List<string> lines = LedgerLines();
                         return idx < lines.Count ? lines[idx] : "";
                     });
-                    s.AddGameMenuOption("ia_ledger", optId, "…",
+                    s.AddGameMenuOption("ia_ledger", optId, " ",
                         IAMenu.Cond(() => idx < LedgerLines().Count),
                         IAMenu.Act("Led.noop", () => { }), false, i, false, null);
                 }
                 IAMenu.Text("ia_led_hint", () => LedgerLines().Count == 0
                     ? "账本尚空：过一日即有记录（户部进项、封地贡赋、百官俸禄）。" : "");
-                s.AddGameMenuOption("ia_ledger", "ia_led_hint", "…",
+                s.AddGameMenuOption("ia_ledger", "ia_led_hint", " ",
                     IAMenu.Cond(() => LedgerLines().Count == 0),
                     IAMenu.Act("Led.noop2", () => { }), false, 20, false, null);
                 s.AddGameMenuOption("ia_ledger", "ia_led_leave", "返回上一步",
@@ -402,7 +402,7 @@ namespace ImperialAutocracy
                 var parts = new List<string>();
                 foreach (Hero h in list)
                 {
-                    if (parts.Count >= 6) { parts.Add("…"); break; }
+                    if (parts.Count >= 6) { parts.Add(" "); break; }
                     string post = BuOf(h);
                     parts.Add(NameOf(h) + "（" + AuxTitleOf(h) + (string.IsNullOrEmpty(post) ? "·待授" : "·" + BuNameOf(post)) + "）");
                 }
@@ -956,6 +956,8 @@ namespace ImperialAutocracy
         {
             IA.Safe("Cab.DailyTick", () =>
             {
+                // 六部实效与封地贡赋按日结算，重复触发会白刷金币。
+                if (!IATick.OncePerDay("cabinet.daily")) return;
                 Hero p = IA.Player;
                 if (p == null || p.Clan == null) return;
                 Kingdom k = p.Clan.Kingdom;
