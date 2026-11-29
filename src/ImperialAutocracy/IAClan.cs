@@ -634,7 +634,8 @@ namespace ImperialAutocracy
 
         /// <summary>
         /// 读档自愈：
-        ///   1) 旧制下误建的独立藩国一律<b>归宗</b>——人回本家、地回本家、空族销毁；
+        ///   0) 本家亡者复活归宗——旧版销族误杀的儿女孙辈，一律复活送回本家；
+        ///   1) 旧制下误建的独立藩国一律<b>全族归宗</b>——人回本家、地回本家、空族销毁；
         ///   2) 藩王补藩地标记、Occupation、出镇之兵，并确保不在御营名册里；
         ///   3) 漏旗的旧族补旗补名（仅对少数无法归宗的残族）。
         /// </summary>
@@ -642,6 +643,8 @@ namespace ImperialAutocracy
         {
             Hero p = IA.Player;
             if (p == null || p.Clan == null) return;
+
+            int revived = ResurrectFamily(p);
 
             int absorbed = 0;
             int fixedClans = 0;
@@ -726,10 +729,76 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.lords", ex); }
 
-            if (absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0)
-                IA.Log("IAClan repair: " + absorbed + " old clans absorbed into family, " +
+            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0)
+                IA.Log("IAClan repair: " + revived + " family members resurrected, " +
+                       absorbed + " old clans absorbed into family, " +
                        fixedClans + " clans normalized, " + restored + " feoff lords restored, " +
                        lapsed + " lapsed.");
+        }
+
+        /// <summary>
+        /// 复活本家亡者：从玩家与本家在世成员的儿女谱系里找出已死者，
+        /// 逐个复活（ChangeState 恢复活跃态）并送回本家宗籍。
+        /// 只动「父母在本家」或「宗籍在本家」之人，绝不会复活外姓。
+        /// </summary>
+        private static int ResurrectFamily(Hero p)
+        {
+            var seen = new HashSet<Hero>();
+            var dead = new List<Hero>();
+
+            void ScanKids(Hero parent)
+            {
+                try
+                {
+                    foreach (Hero k in parent.Children)
+                    {
+                        if (k == null || !seen.Add(k)) continue;
+                        if (k.IsAlive)
+                        {
+                            if (k.Clan == p.Clan) ScanKids(k);   // 在世的本家子女，顺藤摸瓜找孙辈亡者
+                        }
+                        else dead.Add(k);
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IAClan.Resurrect.scan " + CleanName(parent), ex); }
+            }
+
+            ScanKids(p);
+            try
+            {
+                foreach (Hero h in p.Clan.Heroes)
+                    if (h != null && seen.Add(h) && !h.IsAlive) dead.Add(h);
+            }
+            catch (Exception ex) { IA.LogException("IAClan.Resurrect.scanclan", ex); }
+
+            int n = 0;
+            foreach (Hero h in dead)
+            {
+                try
+                {
+                    // 安全阀：只复活「父母在本家」或「宗籍在本家」之人
+                    bool kin = h.Clan == p.Clan;
+                    try { kin = kin || (h.Father != null && h.Father.Clan == p.Clan) || (h.Mother != null && h.Mother.Clan == p.Clan); }
+                    catch { }
+                    if (!kin) continue;
+
+                    try { h.ChangeState(Hero.CharacterStates.Active); }
+                    catch (Exception ex) { IA.LogException("IAClan.Resurrect.state " + CleanName(h), ex); continue; }
+
+                    if (h.Clan != p.Clan)
+                    {
+                        try { h.Clan = p.Clan; }
+                        catch (Exception ex) { IA.LogException("IAClan.Resurrect.clan " + CleanName(h), ex); }
+                    }
+                    try { if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord); }
+                    catch { }
+
+                    IA.Log("IAClan: resurrected " + CleanName(h) + " back into family.");
+                    n++;
+                }
+                catch (Exception ex) { IA.LogException("IAClan.Resurrect.one " + (h != null ? h.StringId : "?"), ex); }
+            }
+            return n;
         }
 
         private static bool RepairOne(Clan c, Hero p)
