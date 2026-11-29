@@ -729,11 +729,53 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.lords", ex); }
 
-            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0)
+            // 无队家人落位：在世成年、无队伍、不在牢、不作总督的族人，
+            // 一律配一支家族队伍落到地图上，杜绝「名存实亡」的失踪状态。
+            int placed = 0;
+            try
+            {
+                foreach (Hero h in Hero.AllAliveHeroes)
+                {
+                    if (h == null || h == p) continue;
+                    if (h.Clan != p.Clan) continue;
+                    if (h.Age < 18f) continue;
+                    try { if (h.PartyBelongedTo != null) continue; } catch { continue; }
+                    try { if (h.IsPrisoner) continue; } catch { }
+                    bool isGov = false;
+                    try
+                    {
+                        foreach (Settlement s in p.Clan.Settlements)
+                            if (s != null && s.Town != null && s.Town.Governor == h) { isGov = true; break; }
+                    }
+                    catch { }
+                    if (isGov) continue;
+
+                    Settlement home = FeoffOf(h);
+                    if (home == null)
+                    {
+                        try
+                        {
+                            foreach (Settlement s in p.Clan.Settlements)
+                                if (s != null && s.IsFortification) { home = s; break; }
+                        }
+                        catch { }
+                    }
+                    if (home == null) home = p.HomeSettlement;
+
+                    if (GiveVassalParty(h, p.Clan, home) != null)
+                    {
+                        placed++;
+                        IA.Log("IAClan: placed idle family lord " + CleanName(h) + " with a party at " + (home != null ? home.Name.ToString() : "?"));
+                    }
+                }
+            }
+            catch (Exception ex) { IA.LogException("IAClan.RepairAll.place", ex); }
+
+            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || placed > 0)
                 IA.Log("IAClan repair: " + revived + " family members resurrected, " +
                        absorbed + " old clans absorbed into family, " +
                        fixedClans + " clans normalized, " + restored + " feoff lords restored, " +
-                       lapsed + " lapsed.");
+                       lapsed + " lapsed, " + placed + " idle lords placed.");
         }
 
         /// <summary>
