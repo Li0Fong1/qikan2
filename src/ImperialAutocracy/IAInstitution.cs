@@ -169,6 +169,8 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_inst", "ia_inst_pol", "朝堂党争（党争 · 廷议 · 荐举）",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("inst.pol", () => { IAPolitics.SetBack("ia_inst"); IAMenu.Open("ia_pol"); }), false, 11, false, null);
+            s.AddGameMenuOption("ia_inst", "ia_inst_army", "军府（兵权 · 领兵 · 随军参赞）",
+                IAMenu.Cond(() => true), IAMenu.Act("inst.army", () => IAMenu.Open("ia_mil")), false, 12, false, null);
             s.AddGameMenuOption("ia_inst", "ia_inst_leave", "退朝",
                 IAMenu.Cond(() => true), IAMenu.Act("inst.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
         }
