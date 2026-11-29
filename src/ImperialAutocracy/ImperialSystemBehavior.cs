@@ -307,7 +307,7 @@ namespace ImperialAutocracy
             IA.Safe("System.AddEntry:" + menuId, () =>
             {
                 if (s.GetPresumedGameMenu(menuId) == null) return;
-                s.AddGameMenuOption(menuId, "ia_rank_entry", "军功爵位……",
+                s.AddGameMenuOption(menuId, "ia_rank_entry", "军功爵位",
                     IAMenu.Cond(() => IA.Player != null && IA.Player.Clan != null),
                     IAMenu.Act("System.openRank", () => IAMenu.Open("ia_rank")), false, 2, false, null);
             });

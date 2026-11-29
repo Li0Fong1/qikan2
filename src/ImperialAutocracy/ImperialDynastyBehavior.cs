@@ -74,7 +74,7 @@ namespace ImperialAutocracy
                 IAMenu.Act("Dyn.status", () => { }), false, 0, false, null);
 
             // 开国（未称帝时）
-            s.AddGameMenuOption("ia_dynasty", "ia_dyn_found", "揭竿自立，建国称帝……",
+            s.AddGameMenuOption("ia_dynasty", "ia_dyn_found", "揭竿自立，建国称帝",
                 IAMenu.Cond(() =>
                 {
                     Hero p = IA.Player;
@@ -131,16 +131,16 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_dynasty", "ia_dyn_congress", "召开朝会（御览奏折）",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Dyn.congress", () => IAMenu.Open("ia_congress")), false, 11, false, null);
-            s.AddGameMenuOption("ia_dynasty", "ia_dyn_heir", "储君与皇嗣……",
+            s.AddGameMenuOption("ia_dynasty", "ia_dyn_heir", "储君与皇嗣",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Dyn.heir", () => IAMenu.Open("ia_heir")), false, 12, false, null);
-            s.AddGameMenuOption("ia_dynasty", "ia_dyn_exam", "开科取士与招贤纳士……",
+            s.AddGameMenuOption("ia_dynasty", "ia_dyn_exam", "开科取士与招贤纳士",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Dyn.exam", () => IAMenu.Open("ia_exam")), false, 13, false, null);
-            s.AddGameMenuOption("ia_dynasty", "ia_dyn_finance", "内政财税……",
+            s.AddGameMenuOption("ia_dynasty", "ia_dyn_finance", "内政财税",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Dyn.finance", () => IAMenu.Open("ia_finance")), false, 14, false, null);
-            s.AddGameMenuOption("ia_dynasty", "ia_dyn_official", "官制品级……",
+            s.AddGameMenuOption("ia_dynasty", "ia_dyn_official", "官制品级",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Dyn.official", () => IAMenu.Open("ia_official")), false, 15, false, null);
             s.AddGameMenuOption("ia_dynasty", "ia_dyn_annals", "太史馆（本朝大事记）",

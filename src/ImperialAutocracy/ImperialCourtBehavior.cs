@@ -34,6 +34,8 @@ namespace ImperialAutocracy
             CampaignEvents.HeroCreated.AddNonSerializedListener(this, OnHeroCreated);
             CampaignEvents.OnGivenBirthEvent.AddNonSerializedListener(this, OnGivenBirth);
             CampaignEvents.TickEvent.AddNonSerializedListener(this, dt => IAMenu.OnTick(dt));
+            // 诸将征战 AI：每整点纠偏一次，防止引擎把家族部队拉回玩家身边当护卫。
+            CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, ImperialWarAi.OnHourlyTick);
             IA.Log("ImperialCourtBehavior events registered.");
         }
 
@@ -50,6 +52,46 @@ namespace ImperialAutocracy
         {
             try { RegisterMenus(starter); }
             catch (Exception ex) { IA.LogException("RegisterMenus", ex); }
+            IA.Safe("Court.SanitizeVassals", SanitizeVassalClans);
+        }
+
+        /// <summary>
+        /// 存档自愈：旧版允许未成年子女立藩，而引擎在处理「未成年族长」的领主 tick 时会崩。
+        /// 读档时把这类藩国的族长换成族中成年成员，避免一进游戏就崩。
+        /// </summary>
+        private static void SanitizeVassalClans()
+        {
+            IA.Safe("Court.Sanitize", () =>
+            {
+                int fixedCount = 0;
+                foreach (Clan c in Clan.All)
+                {
+                    if (c == null || c.Leader == null) continue;
+                    if (c.StringId == null || !c.StringId.StartsWith("ia_vassal_")) continue;
+                    if (c.Leader.Age >= 18f) continue;
+                    Hero adult = null;
+                    foreach (Hero h in c.Heroes)
+                    {
+                        if (h == null || h == c.Leader || !IA.IsAliveAndActive(h) || h.Age < 18f) continue;
+                        adult = h;
+                        break;
+                    }
+                    if (adult != null)
+                    {
+                        string oldName = c.Leader.Name.ToString();
+                        c.SetLeader(adult);
+                        fixedCount++;
+                        IA.Log("Sanitize: vassal clan " + c.Name + " leader " + oldName +
+                               " was underage, switched to " + adult.Name);
+                    }
+                    else
+                    {
+                        IA.Log("WARN Sanitize: vassal clan " + c.Name + " has only underage leader (" +
+                               c.Leader.Name + ", age=" + c.Leader.Age + ")");
+                    }
+                }
+                if (fixedCount > 0) IA.Log("Sanitize: fixed " + fixedCount + " underage vassal leaders.");
+            });
         }
 
         private void AddEntry(CampaignGameStarter s, string menuId)
@@ -57,7 +99,7 @@ namespace ImperialAutocracy
             try
             {
                 if (s.GetPresumedGameMenu(menuId) == null) return;
-                s.AddGameMenuOption(menuId, "ia_court_entry", "王庭朝政……",
+                s.AddGameMenuOption(menuId, "ia_court_entry", "王庭朝政",
                     IAMenu.Cond(() => IA.Player != null && IA.Player.Clan != null),
                     IAMenu.Act("Court.openCourt", () => IAMenu.Open("ia_court")),
                     false, 1, false, null);
@@ -100,7 +142,7 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_court", "ia_to_harem", "后宫与宗室婚配",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("Court.toHarem", () => IAMenu.Open("ia_harem")), false, 7, false, null);
-            s.AddGameMenuOption("ia_court", "ia_to_dynasty", "国祚社稷（称帝·朝会·储君·百官）……",
+            s.AddGameMenuOption("ia_court", "ia_to_dynasty", "国祚社稷（称帝·朝会·储君·百官）",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("Court.toDynasty", () => IAMenu.Open("ia_dynasty")), false, 8, false, null);
             s.AddGameMenuOption("ia_court", "ia_leave", "退朝",
@@ -200,6 +242,30 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_commander", "ia_commander_hint", "…",
                 IAMenu.Cond(() => CommanderCandidates().Count == 0),
                 IAMenu.Act("Court.commander.noop", () => { }), false, 20, false, null);
+            IAMenu.Text("ia_war_posture", () =>
+            {
+                int cur = ImperialWarAi.Posture;
+                int next = (cur + 1) % 3;
+                return "诸将姿态：" + ImperialWarAi.PostureLabel(cur) +
+                       "　（点击改为「" + ImperialWarAi.PostureLabel(next) + "」）";
+            });
+            s.AddGameMenuOption("ia_commander", "ia_war_posture", "…",
+                IAMenu.Cond(() => ImperialWarAi.CommanderParties().Count > 0),
+                IAMenu.Act("Court.warPosture", () =>
+                {
+                    ImperialWarAi.SetPosture((ImperialWarAi.Posture + 1) % 3);
+                }), false, 30, false, null);
+
+            IAMenu.Text("ia_cmd_overview", () =>
+            {
+                string c = IAGameRules.CompanionLimitText();
+                string w = ImperialWarAi.StatusLine();
+                return w.Length == 0 ? c : c + "　｜　" + w;
+            });
+            s.AddGameMenuOption("ia_commander", "ia_cmd_overview", "…",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.cmdOverview", () => { }), false, 31, false, null);
+
             s.AddGameMenuOption("ia_commander", "ia_commander_leave", "返回王庭",
                 IAMenu.Cond(() => true), IAMenu.Act("Court.backToCourt2", () => IAMenu.Open("ia_court")), false, 99, false, null);
 
@@ -235,7 +301,7 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_harem", "ia_harem_marry", "立即为成年皇子皇女指婚（家族内优先）",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Court.autoMarry", () => { AutoArrangeMarriages(); IA.Notify("宗室婚配已办理。"); }), false, 21, false, null);
-            s.AddGameMenuOption("ia_harem", "ia_harem_offspring", "宗室子嗣与生育（皇子三子·皇女二子）……",
+            s.AddGameMenuOption("ia_harem", "ia_harem_offspring", "宗室子嗣与生育（皇子三子·皇女二子）",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Court.offspring", () => IAMenu.Open("ia_offspring")), false, 22, false, null);
             s.AddGameMenuOption("ia_harem", "ia_harem_leave", "返回王庭",
@@ -301,6 +367,14 @@ namespace ImperialAutocracy
                            " vassal=" + IA.HasFlag(c, "vassal"));
                 }
                 IA.Log("SELFTEST court-status: " + OffspringStatus());
+                IA.Log("SELFTEST war: " + ImperialWarAi.StatusLine() + " | " + IAGameRules.CompanionLimitText());
+                foreach (MobileParty mp in ImperialWarAi.CommanderParties())
+                {
+                    MobileParty mp2 = mp;
+                    IA.Log("SELFTEST cmd-party: " + mp2.Name + " behavior=" + mp2.DefaultBehavior +
+                           " target=" + (mp2.TargetParty != null ? mp2.TargetParty.Name.ToString() : "-") +
+                           " men=" + (mp2.MemberRoster != null ? mp2.MemberRoster.TotalManCount : 0));
+                }
             });
         }
 
@@ -317,7 +391,7 @@ namespace ImperialAutocracy
                 IA.SetMeta(p, "cmd", mode.ToString());
                 IA.SetMeta(p, "cmdtarget", target != null ? (target.StringId ?? "") : "");
                 string msg = mode == 0 ? "诸军恢复自主行动。"
-                    : mode == 1 ? "军令已下：诸军随朕而行。"
+                    : mode == 1 ? "军令已下：诸军随朕征伐，遇敌即战。"
                     : mode == 2 ? "军令已下：诸军合围" + (target != null ? target.Name.ToString() : "目标") + "。"
                     : mode == 3 ? "军令已下：诸军回防疆土。"
                     : "军令已下：诸军战略进攻，见敌即击，攻城拔寨。";
@@ -385,13 +459,20 @@ namespace ImperialAutocracy
                     // 附属于军团的部队跟随军团本身，不下发独立移动令。
                     if (isAttached) return;
 
-                    party.Ai.SetDoNotMakeNewDecisions(true);
+                    // 只有「合围/固守/进攻」这种一次性目标才需要冻结 AI 决策；
+                    // 随朕征伐必须保留 AI 决策，否则队伍只会跟着队形走、遇敌不交战。
+                    party.Ai.SetDoNotMakeNewDecisions(mode != 1);
+                    party.Ai.RethinkAtNextHourlyTick = true;
 
                     switch (mode)
                     {
-                        case 1: // 随朕而行：持续护卫玩家部队
+                        case 1: // 随朕征伐：跟着朕走，遇敌立即投入战斗
                             if (playerParty != null && playerParty.IsActive)
-                                party.SetMoveEscortParty(playerParty, MobileParty.NavigationType.Default, false);
+                            {
+                                MobileParty foe = ImperialWarAi.EnemyNearPlayer(playerParty, 30f);
+                                if (foe != null) party.SetMoveEngageParty(foe, MobileParty.NavigationType.Default);
+                                else party.SetMoveEscortParty(playerParty, MobileParty.NavigationType.Default, false);
+                            }
                             else if (Settlement.CurrentSettlement != null)
                                 party.SetMoveGoToSettlement(Settlement.CurrentSettlement, MobileParty.NavigationType.Default, false);
                             break;
@@ -502,22 +583,23 @@ namespace ImperialAutocracy
             foreach (Hero h in Hero.AllAliveHeroes)
             {
                 if (h == p) continue;
+                if (h.Age < 18f) continue;                       // 未成年不可立藩（引擎会在其领主 tick 上崩）
                 if (h.Father == p || h.Mother == p)
                     if (!result.Contains(h)) result.Add(h);
             }
             foreach (Hero h in p.Clan.Companions)
             {
-                if (IA.IsAliveAndActive(h) && h != p && !result.Contains(h)) result.Add(h);
+                if (IA.IsAliveAndActive(h) && h != p && h.Age >= 18f && !result.Contains(h)) result.Add(h);
             }
             foreach (Hero h in p.Clan.Heroes)
             {
-                if (IA.IsAliveAndActive(h) && h != p && h.IsLord && !result.Contains(h)) result.Add(h);
+                if (IA.IsAliveAndActive(h) && h != p && h.Age >= 18f && h.IsLord && !result.Contains(h)) result.Add(h);
             }
             // 军中将领：本国所有带兵领主（不只是自家儿女）
             foreach (MobileParty mp in MobileParty.All)
             {
                 Hero lh = mp != null ? mp.LeaderHero : null;
-                if (lh == null || lh == p || !IA.IsAliveAndActive(lh)) continue;
+                if (lh == null || lh == p || !IA.IsAliveAndActive(lh) || lh.Age < 18f) continue;
                 if (IA.PlayerKingdom == null || lh.Clan == null || lh.Clan.Kingdom != IA.PlayerKingdom) continue;
                 if (!result.Contains(lh)) result.Add(lh);
             }
@@ -641,14 +723,19 @@ namespace ImperialAutocracy
                     return;
                 }
 
+                if (h == null || !IA.IsAliveAndActive(h)) { IA.Notify("此人已不在。"); return; }
+                if (h.Age < 18f) { IA.Notify("未成年不可裂土封王：" + NameOf(h) + " 年方 " + (int)h.Age + "。"); return; }
+                if (h.IsClanLeader && p != null && h.Clan == p.Clan)
+                { IA.Notify("族长不可外封，请另择人选。"); return; }
                 if (!IA.HasFlag(h, "vassal"))
                 {
                     Clan clan = Clan.CreateClan("ia_vassal_" + SafeId(h));
                     if (clan == null) { IA.Notify("建藩失败：无法创建家族。"); return; }
                     clan.Kingdom = IA.PlayerKingdom;
                     clan.IsNoble = true;
-                    clan.SetLeader(h);
+                    // 必须先入新族，再立为族长：否则族长不属于本家族，引擎后续 tick 会取到空族长。
                     h.Clan = clan;
+                    clan.SetLeader(h);
                     IA.SetFlag(h, "vassal", true);
                     IA.SetMeta(h, "vassalclan", clan.StringId ?? "");
                 }
@@ -710,13 +797,14 @@ namespace ImperialAutocracy
                 party.InitializeMobilePartyAtPosition(p.Clan.DefaultPartyTemplate, pp.Position);
                 if (p.Clan.BasicTroop != null)
                     party.AddElementToMemberRoster(p.Clan.BasicTroop, 30, false);
-                // 独立领军：不跟随玩家，自行行动；皇帝下军令时再由 ApplyArmyOrders 统一调度。
+                // 独立领军：不再尾随玩家。交给征战 AI 立刻指派目标（最近敌军/敌城），
+                // 此后每整点纠偏一次，引擎的「家族部队护卫玩家」行为会被覆盖。
                 party.Ai.SetDoNotMakeNewDecisions(false);
                 party.Ai.RethinkAtNextHourlyTick = true;
-                Settlement baseFort = p.Clan.HomeSettlement ?? Settlement.CurrentSettlement;
-                if (baseFort != null) party.SetMoveGoToSettlement(baseFort, MobileParty.NavigationType.Default, false);
+                ImperialWarAi.ApplyToParty(party);
                 IA.SetMeta(h, "cmdparty", party.StringId ?? "");
-                IA.Notify("授" + NameOf(h) + "兵三十，令其自立一军，自行征战；朕下军令时听调。");
+                IA.Notify("授" + NameOf(h) + "兵三十，令其自立一军，即赴前线听用（诸将姿态：" +
+                          ImperialWarAi.PostureLabel(ImperialWarAi.Posture) + "）。");
                 IA.Log("Created commander party for " + NameOf(h) + " id=" + party.StringId);
             }
             catch (Exception ex)
@@ -834,7 +922,7 @@ namespace ImperialAutocracy
                 if (!IA.HasFlag(p, "welcomed"))
                 {
                     IA.SetFlag(p, "welcomed", true);
-                    IA.Notify("【帝国朝政】已启用：进入任意城镇、城堡或村庄，菜单里选择「王庭朝政……」与「军功爵位……」。");
+                    IA.Notify("【帝国朝政】已启用：进入任意城镇、城堡或村庄，菜单里选择「王庭朝政」与「军功爵位」。");
                 }
                 KeepDaughtersInClan(p);
                 AutoArrangeMarriages();

@@ -44,6 +44,10 @@ namespace ImperialAutocracy
                 IA.Log("ImperialDynastyBehavior registered. (via " + source + ")");
                 starter.AddBehavior(new ImperialCabinetBehavior());
                 IA.Log("ImperialCabinetBehavior registered. (via " + source + ")");
+
+                // 规则覆写：玩家家族同伴上限 108（每次读档/开新档都要重新安装，因为 Campaign.Models 会重建）。
+                IAGameRules.Install();
+                IA.Log("SELFTEST companion: " + IAGameRules.CompanionLimitText());
                 _initializedFor = Campaign.Current;
             }
             catch (Exception ex) { IA.LogException("SetupBehaviors:" + source, ex); }

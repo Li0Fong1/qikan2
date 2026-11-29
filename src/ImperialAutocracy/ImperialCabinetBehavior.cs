@@ -84,19 +84,19 @@ namespace ImperialAutocracy
                 s.AddGameMenuOption("ia_cabinet", "ia_cab_status", "…",
                     IAMenu.Cond(() => true), IAMenu.Act("Cab.noop", () => { }), false, 0, false, null);
 
-                s.AddGameMenuOption("ia_cabinet", "ia_cab_aux", "招揽辅臣（自创人才）……",
+                s.AddGameMenuOption("ia_cabinet", "ia_cab_aux", "招揽辅臣（自创人才）",
                     IAMenu.Cond(() => IA.Player != null),
                     IAMenu.Act("Cab.toAux", () => IAMenu.Open("ia_aux_pick")), false, 1, false, null);
-                s.AddGameMenuOption("ia_cabinet", "ia_cab_six", "六部官署……",
+                s.AddGameMenuOption("ia_cabinet", "ia_cab_six", "六部官署",
                     IAMenu.Cond(() => IA.PlayerKingdom != null),
                     IAMenu.Act("Cab.toSix", () => IAMenu.Open("ia_six")), false, 2, false, null);
                 s.AddGameMenuOption("ia_cabinet", "ia_cab_exam", "岁末考课：升黜百官",
                     IAMenu.Cond(() => IsRuler()),
                     IAMenu.Act("Cab.exam", () => ConductReview()), false, 3, false, null);
-                s.AddGameMenuOption("ia_cabinet", "ia_cab_order", "军令诸将……",
+                s.AddGameMenuOption("ia_cabinet", "ia_cab_order", "军令诸将",
                     IAMenu.Cond(() => Commanders().Count > 0),
                     IAMenu.Act("Cab.toOrder", () => IAMenu.Open("ia_order")), false, 4, false, null);
-                s.AddGameMenuOption("ia_cabinet", "ia_cab_ledger", "国库账本……",
+                s.AddGameMenuOption("ia_cabinet", "ia_cab_ledger", "国库账本",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("Cab.toLedger", () => IAMenu.Open("ia_ledger")), false, 5, false, null);
                 s.AddGameMenuOption("ia_cabinet", "ia_cab_leave", "返回上一步",
@@ -361,7 +361,7 @@ namespace ImperialAutocracy
             IA.Safe("Cabinet.AddEntry:" + menuId, () =>
             {
                 if (s.GetPresumedGameMenu(menuId) == null) return;
-                s.AddGameMenuOption(menuId, "ia_cab_entry", "内阁 · 六部 · 辅臣……",
+                s.AddGameMenuOption(menuId, "ia_cab_entry", "内阁 · 六部 · 辅臣",
                     IAMenu.Cond(() => IA.Player != null),
                     IAMenu.Act("Cab.open", () => IAMenu.Open("ia_cabinet")), false, 16, false, null);
             });
