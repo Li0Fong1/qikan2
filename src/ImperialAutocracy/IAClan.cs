@@ -117,6 +117,7 @@ namespace ImperialAutocracy
                 if (main != null && main.MemberRoster != null && h.PartyBelongedTo == main)
                 {
                     main.MemberRoster.AddToCounts(h.CharacterObject, -1, false, 0, 0, true, -1);
+                    SetPartyOf(h, null);   // 名册与英雄引用必须同清，否则引擎结算踩空
                     IA.Log("IAClan: " + CleanName(h) + " removed from player's roster");
                 }
             }
@@ -230,6 +231,17 @@ namespace ImperialAutocracy
             System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         private static readonly System.Reflection.PropertyInfo DeathMarkKillerPi = typeof(Hero).GetProperty("DeathMarkKillerHero",
             System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        /// <summary>PartyBelongedTo 的 setter 在 C# 层是 private，反射取之；内部簿记齐全，名册需另同步。</summary>
+        private static readonly MethodInfo _partySetter = typeof(Hero).GetProperty("PartyBelongedTo",
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)?.GetSetMethod(true);
+
+        private static void SetPartyOf(Hero h, MobileParty mp)
+        {
+            if (h == null || _partySetter == null) return;
+            try { _partySetter.Invoke(h, new object[] { mp }); }
+            catch (Exception ex) { IA.LogException("IAClan.SetPartyOf " + CleanName(h), ex); }
+        }
         private static readonly object DeathMarkNone = DeathMarkPi != null && DeathMarkPi.PropertyType != null
             ? Enum.ToObject(DeathMarkPi.PropertyType, 0) : null;
 
@@ -702,6 +714,7 @@ namespace ImperialAutocracy
             _repairDone = true;
 
             int revived = ResurrectFamily(p);
+            int rosterFixed = FixRoyalRoster(p);
 
             int absorbed = 0;
             int fixedClans = 0;
@@ -866,11 +879,12 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.place", ex); }
 
-            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || placed > 0)
+            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || placed > 0 || rosterFixed > 0)
                 IA.Log("IAClan repair: " + revived + " family members resurrected, " +
                        absorbed + " old clans absorbed into family, " +
                        fixedClans + " clans normalized, " + restored + " feoff lords restored, " +
-                       lapsed + " lapsed, " + placed + " idle lords placed.");
+                       lapsed + " lapsed, " + placed + " idle lords placed, " +
+                       rosterFixed + " roster refs fixed.");
         }
 
         /// <summary>
@@ -917,16 +931,12 @@ namespace ImperialAutocracy
                     }
                     catch (Exception ex) { IA.LogException("IAClan.Recall.party " + CleanName(h), ex); }
 
-                    // 3) 结伙伴之契、收入御营名册
+                    // 3) 结伙伴之契；随后走引擎标准入队动作——它会把
+                    //    PartyBelongedTo、御营名册、事件一并同步好。绝不手动硬塞名册。
                     try { AddCompanionAction.Apply(p.Clan, h); }
                     catch (Exception ex) { IA.LogException("IAClan.Recall.companion " + CleanName(h), ex); }
-                    try
-                    {
-                        MobileParty main = MobileParty.MainParty;
-                        if (main != null && main.MemberRoster != null && h.PartyBelongedTo != main)
-                            main.MemberRoster.AddToCounts(h.CharacterObject, 1, false, 0, 0, true, -1);
-                    }
-                    catch (Exception ex) { IA.LogException("IAClan.Recall.roster " + CleanName(h), ex); }
+                    try { AddHeroToPartyAction.Apply(h, MobileParty.MainParty, false); }
+                    catch (Exception ex) { IA.LogException("IAClan.Recall.join " + CleanName(h), ex); }
 
                     IA.Log("IAClan: recalled " + CleanName(h) + " into the royal guard.");
                     n++;
@@ -941,6 +951,55 @@ namespace ImperialAutocracy
         /// 逐个复活（ChangeState 恢复活跃态）并送回本家宗籍。
         /// 只动「父母在本家」或「宗籍在本家」之人，绝不会复活外姓。
         /// </summary>
+        /// <summary>
+        /// 御营名册自愈：名册与英雄的 PartyBelongedTo 必须双向一致。
+        /// 旧版召回硬塞名册留下了断裂引用——引擎每日军饷结算会踩到空指针直接崩，
+        /// 读档时在这里双向校正。
+        /// </summary>
+        private static int FixRoyalRoster(Hero p)
+        {
+            int fixedR = 0;
+            try
+            {
+                MobileParty main = MobileParty.MainParty;
+                if (main == null || main.MemberRoster == null || p == null || p.Clan == null) return 0;
+
+                // 正向：名册里每个英雄元素，其 PartyBelongedTo 必须指向御营。
+                try
+                {
+                    for (int i = 0; i < main.MemberRoster.Count; i++)
+                    {
+                        var el = main.MemberRoster.GetElementCopyAtIndex(i);
+                        if (el.Character == null || !el.Character.IsHero || el.Number <= 0) continue;
+                        Hero hero = el.Character.HeroObject;
+                        if (hero == null || !hero.IsAlive) continue;
+                        try { if (hero.PartyBelongedTo == main) continue; } catch { continue; }
+                        SetPartyOf(hero, main);
+                        fixedR++;
+                        IA.Log("IAClan: roster fix — " + CleanName(hero) + " was on main roster without belonging; linked back.");
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IAClan.FixRoster.forward", ex); }
+
+                // 反向：族人指着御营、名册却没有他 → 清掉引用，留待落位流程配队。
+                try
+                {
+                    foreach (Hero hero in p.Clan.Heroes)
+                    {
+                        if (hero == null || hero == p || !IA.IsAliveAndActive(hero)) continue;
+                        if (hero.PartyBelongedTo != main) continue;
+                        if (main.MemberRoster.GetElementNumber(hero.CharacterObject) > 0) continue;
+                        SetPartyOf(hero, null);
+                        fixedR++;
+                        IA.Log("IAClan: roster fix — " + CleanName(hero) + " pointed at main party but absent from roster; cleared.");
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IAClan.FixRoster.reverse", ex); }
+            }
+            catch (Exception ex) { IA.LogException("IAClan.FixRoster", ex); }
+            return fixedR;
+        }
+
         private static int ResurrectFamily(Hero p)
         {
             var seen = new HashSet<Hero>();
