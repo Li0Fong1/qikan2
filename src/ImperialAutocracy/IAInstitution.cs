@@ -1088,6 +1088,7 @@ namespace ImperialAutocracy
                 string title = stage == 0 ? "乡试" : (stage == 1 ? "会试" : "殿试");
                 IA.Notify(title + "放榜：取 " + made.Count + " 人，榜首 " + head + "。");
                 IA.Log("Keju " + title + ": " + made.Count + " passed, top=" + head);
+                IAPolitics.OnExamHeld();
                 IAPick.Invalidate();
             });
         }

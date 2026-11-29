@@ -1025,6 +1025,20 @@ namespace ImperialAutocracy
             });
         }
 
+        /// <summary>开科取士：新进士人归心，清流得势，旧党亦稍安。</summary>
+        internal static void OnExamHeld()
+        {
+            IA.Safe("Pol.OnExamHeld", () =>
+            {
+                AddMom("qing", 4);
+                AddMom("jiu", 1);
+                AddAnger("qing", -4);
+                AddAnger("jiu", -2);
+                AddAuthority(1);
+                AddLog("开科取士，新进归心，清流之势稍长。");
+            });
+        }
+
         private static void FactionClash()
         {
             EnsureSnap();
