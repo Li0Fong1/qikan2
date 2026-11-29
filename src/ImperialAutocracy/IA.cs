@@ -224,6 +224,26 @@ namespace ImperialAutocracy
             WriteMeta(h, meta);
         }
 
+        /// <summary>
+        /// 清掉旧版「按兵种记功」留下的 draft_* 键（每个兵种一条，几百个）。
+        /// 现在只保留单条 draftmerit，这些键纯属累赘，不清会把元数据撑得很长。
+        /// </summary>
+        internal static void DropLegacyDraftKeys(Hero p)
+        {
+            if (p == null) return;
+            Safe("IA.DropLegacyDraft", () =>
+            {
+                var meta = ReadMeta(p);
+                var dead = new List<string>();
+                foreach (var kv in meta)
+                    if (kv.Key != null && kv.Key.StartsWith("draft_", StringComparison.Ordinal)) dead.Add(kv.Key);
+                if (dead.Count == 0) return;
+                foreach (string k in dead) meta.Remove(k);
+                WriteMeta(p, meta);
+                Log("IA: dropped " + dead.Count + " legacy draft_* keys");
+            });
+        }
+
         internal static bool HasFlag(Hero h, string flag)
         {
             string v = GetMeta(h, flag);

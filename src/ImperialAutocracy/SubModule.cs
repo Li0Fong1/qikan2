@@ -43,6 +43,8 @@ namespace ImperialAutocracy
                 IAPick.Invalidate();
                 // 元数据缓存按 Hero.StringId 索引，换档后必须清空，否则读到上个存档的状态。
                 IA.ClearMetaCache();
+                // 旧档遗留的按兵种记功键一次性清掉（见 IA.DropLegacyDraftKeys）。
+                IA.DropLegacyDraftKeys(IA.Player);
                 IAInstitutionBehavior.InvalidateJx();
 
                 starter.AddBehavior(new ImperialCourtBehavior());
