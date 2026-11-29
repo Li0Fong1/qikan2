@@ -41,6 +41,8 @@ namespace ImperialAutocracy
                 ImperialCourtBehavior.ResetSessionLocks();
                 // 上一个战役的人选缓存里存着旧 Campaign 的 Hero/Settlement，必须清掉。
                 IAPick.Invalidate();
+                // 存档自愈每个战役只跑一遍；换档重置，防止对同一僵尸族重复 DestroyClanAction。
+                IAClan.InvalidateRepair();
                 // 元数据缓存按 Hero.StringId 索引，换档后必须清空，否则读到上个存档的状态。
                 IA.ClearMetaCache();
                 // 旧档遗留的按兵种记功键一次性清掉（见 IA.DropLegacyDraftKeys）。

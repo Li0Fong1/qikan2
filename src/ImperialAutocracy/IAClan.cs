@@ -309,6 +309,11 @@ namespace ImperialAutocracy
 
             try
             {
+                bool alreadyGone = false;
+                try { alreadyGone = old.IsEliminated; } catch { }
+                if (!alreadyGone && old.StringId != null && _destroyedIds.Contains(old.StringId)) alreadyGone = true;
+                if (alreadyGone) return;
+
                 int aliveLeft = 0;
                 try { foreach (Hero h in old.Heroes) if (h != null && h.IsAlive) aliveLeft++; }
                 catch { }
@@ -316,6 +321,7 @@ namespace ImperialAutocracy
                 if (aliveLeft == 0 && (old.Settlements == null || old.Settlements.Count == 0))
                 {
                     DestroyClanAction.Apply(old);
+                    if (old.StringId != null) _destroyedIds.Add(old.StringId);
                     IA.Log("IAClan: absorbed and destroyed old vassal clan " + old.StringId);
                 }
                 else IA.Log("IAClan: old clan " + old.StringId + " kept (still has " + aliveLeft + " alive members or fiefs)");
@@ -668,6 +674,19 @@ namespace ImperialAutocracy
         // 存档自愈
         // ------------------------------------------------------------------
 
+        /// <summary>本会话已吸收销毁的旧族 ID：绝不对同一个族调两次 DestroyClanAction。</summary>
+        private static readonly HashSet<string> _destroyedIds = new HashSet<string>();
+
+        /// <summary>本次读档已跑过自愈：两个触发点都调 RepairAll，这里保证只跑一遍。</summary>
+        private static bool _repairDone;
+
+        /// <summary>新档/重读档时由 SubModule 调用，重置自愈状态。</summary>
+        internal static void InvalidateRepair()
+        {
+            _repairDone = false;
+            _destroyedIds.Clear();
+        }
+
         /// <summary>
         /// 读档自愈：
         ///   0) 本家亡者复活归宗——旧版销族误杀的儿女孙辈，一律复活送回本家；
@@ -677,8 +696,10 @@ namespace ImperialAutocracy
         /// </summary>
         internal static void RepairAll()
         {
+            if (_repairDone) return;
             Hero p = IA.Player;
             if (p == null || p.Clan == null) return;
+            _repairDone = true;
 
             int revived = ResurrectFamily(p);
 
@@ -688,7 +709,13 @@ namespace ImperialAutocracy
             try
             {
                 foreach (Clan c in Clan.All)
-                    if (c != null && IsVassalClan(c) && c != p.Clan) olds.Add(c);
+                {
+                    if (c == null || c == p.Clan || !IsVassalClan(c)) continue;
+                    bool gone = false;
+                    try { gone = c.IsEliminated; } catch { }
+                    if (gone || (c.StringId != null && _destroyedIds.Contains(c.StringId))) continue;
+                    olds.Add(c);
+                }
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.scan", ex); }
 
