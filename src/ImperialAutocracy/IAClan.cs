@@ -225,6 +225,42 @@ namespace ImperialAutocracy
             return n;
         }
 
+        // 引擎死亡标记的反射句柄（DeathMark 为 private setter 自动属性）
+        private static readonly System.Reflection.PropertyInfo DeathMarkPi = typeof(Hero).GetProperty("DeathMark",
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private static readonly System.Reflection.PropertyInfo DeathMarkKillerPi = typeof(Hero).GetProperty("DeathMarkKillerHero",
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private static readonly object DeathMarkNone = DeathMarkPi != null && DeathMarkPi.PropertyType != null
+            ? Enum.ToObject(DeathMarkPi.PropertyType, 0) : null;
+
+        /// <summary>
+        /// 清除引擎死亡标记：死亡是「先 AddDeathMark、每日结算再处死」的两段式流程，
+        /// 复活者若不清此标记，会被引擎反复判死（表现为「无疾而终」）。
+        /// </summary>
+        private static void ClearDeathMark(Hero h)
+        {
+            if (h == null) return;
+            try
+            {
+                if (DeathMarkPi != null && DeathMarkNone != null)
+                {
+                    object cur = DeathMarkPi.GetValue(h, null);
+                    if (cur != null && Convert.ToInt32(cur) != 0)
+                    {
+                        DeathMarkPi.SetValue(h, DeathMarkNone, null);
+                        IA.Log("IAClan: death mark cleared for " + CleanName(h));
+                    }
+                }
+            }
+            catch (Exception ex) { IA.LogException("IAClan.ClearDeathMark " + CleanName(h), ex); }
+            try
+            {
+                if (DeathMarkKillerPi != null && DeathMarkKillerPi.GetValue(h, null) != null)
+                    DeathMarkKillerPi.SetValue(h, null, null);
+            }
+            catch { }
+        }
+
         /// <summary>
         /// 把旧族（多为历史上误建的独立藩国）<b>全族</b>并入本家：所有在世成员——
         /// 包括未成年子女、在押被俘者——一律归宗，绝不留人在旧族里；地归家，空族销毁。
@@ -756,6 +792,7 @@ namespace ImperialAutocracy
 
                 foreach (Hero h in candidates)
                 {
+                    ClearDeathMark(h);   // 先清残留死亡标记，防止引擎每日结算反复处死复活者
                     if (h.Age < 18f) continue;
                     try { if (h.PartyBelongedTo != null) continue; } catch { continue; }
                     try { if (h.IsPrisoner) continue; } catch { }
@@ -810,6 +847,69 @@ namespace ImperialAutocracy
         }
 
         /// <summary>
+        /// 召回子嗣随驾：把所有在世成年儿女收回御营——削其藩镇、解散其队伍、
+        /// 结伙伴之契、收入玩家队伍名册，从此随驾同行。返回召回人数。
+        /// </summary>
+        internal static int RecallChildren()
+        {
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return 0;
+
+            var kids = new List<Hero>();
+            try { foreach (Hero k in p.Children) if (k != null && k.IsAlive) kids.Add(k); }
+            catch (Exception ex) { IA.LogException("IAClan.Recall.scan", ex); }
+            try
+            {
+                foreach (Hero h in p.Clan.Heroes)
+                    if (h != null && h.IsAlive && h.Clan == p.Clan && !kids.Contains(h)) kids.Add(h);
+            }
+            catch (Exception ex) { IA.LogException("IAClan.Recall.scanclan", ex); }
+
+            int n = 0;
+            foreach (Hero h in kids)
+            {
+                try
+                {
+                    if (h == p || h.Age < 18f) continue;
+                    try { if (h.IsPrisoner) continue; } catch { }
+                    try { if (h.PartyBelongedTo == MobileParty.MainParty) continue; } catch { }   // 已随驾
+
+                    // 1) 卸总督之任、清藩镇标记
+                    try { if (h.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOf(h); }
+                    catch (Exception ex) { IA.LogException("IAClan.Recall.governor " + CleanName(h), ex); }
+                    IA.SetMeta(h, MetaFief, "");
+                    IA.SetFlag(h, FlagVassal, false);
+                    IA.SetMeta(h, "cmdparty", "");
+
+                    // 2) 解散其队伍
+                    try
+                    {
+                        MobileParty mp = h.PartyBelongedTo;
+                        if (mp != null && mp != MobileParty.MainParty && mp.IsActive)
+                            DestroyPartyAction.Apply(mp.Party, mp);
+                    }
+                    catch (Exception ex) { IA.LogException("IAClan.Recall.party " + CleanName(h), ex); }
+
+                    // 3) 结伙伴之契、收入御营名册
+                    try { AddCompanionAction.Apply(p.Clan, h); }
+                    catch (Exception ex) { IA.LogException("IAClan.Recall.companion " + CleanName(h), ex); }
+                    try
+                    {
+                        MobileParty main = MobileParty.MainParty;
+                        if (main != null && main.MemberRoster != null && h.PartyBelongedTo != main)
+                            main.MemberRoster.AddToCounts(h.CharacterObject, 1, false, 0, 0, true, -1);
+                    }
+                    catch (Exception ex) { IA.LogException("IAClan.Recall.roster " + CleanName(h), ex); }
+
+                    IA.Log("IAClan: recalled " + CleanName(h) + " into the royal guard.");
+                    n++;
+                }
+                catch (Exception ex) { IA.LogException("IAClan.Recall.one " + (h != null ? h.StringId : "?"), ex); }
+            }
+            return n;
+        }
+
+        /// <summary>
         /// 复活本家亡者：从玩家与本家在世成员的儿女谱系里找出已死者，
         /// 逐个复活（ChangeState 恢复活跃态）并送回本家宗籍。
         /// 只动「父母在本家」或「宗籍在本家」之人，绝不会复活外姓。
@@ -857,6 +957,7 @@ namespace ImperialAutocracy
 
                     try { h.ChangeState(Hero.CharacterStates.Active); }
                     catch (Exception ex) { IA.LogException("IAClan.Resurrect.state " + CleanName(h), ex); continue; }
+                    ClearDeathMark(h);
 
                     if (h.Clan != p.Clan)
                     {

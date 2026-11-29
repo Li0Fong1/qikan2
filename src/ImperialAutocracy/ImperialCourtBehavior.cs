@@ -414,6 +414,15 @@ namespace ImperialAutocracy
                 "先为未婚成年皇嗣指婚（无婚配则无从生育）",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Court.offspringMarry", () => { AutoArrangeMarriages(); FillAllOffspring(); }), false, 21, false, null);
+            s.AddGameMenuOption("ia_offspring", "ia_off_recall",
+                "召回子嗣随驾：所有成年儿女收入御营亲随，削藩散队，随驾同行",
+                IAMenu.Cond(() => IA.Player != null),
+                IAMenu.Act("Court.offspringRecall", () =>
+                {
+                    int n = IAClan.RecallChildren();
+                    IA.Notify(n > 0 ? "已召回 " + n + " 名子嗣入御营随驾。" : "诸子嗣皆已随驾或无可召回。");
+                    IAMenu.Reopen("ia_offspring");
+                }), false, 22, false, null);
             s.AddGameMenuOption("ia_offspring", "ia_off_leave", "返回上一步",
                 IAMenu.Cond(() => true), IAMenu.Act("Court.backToHarem", () => IAMenu.Open("ia_harem")), false, 99, false, null);
 
