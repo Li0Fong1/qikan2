@@ -1,0 +1,19 @@
+# 构建产物
+bin/
+obj/
+*.dll
+*.pdb
+*.deps.json
+
+# 本地日志与临时文件
+logs/
+*.log
+.modding/
+*.png
+*.jpg
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo

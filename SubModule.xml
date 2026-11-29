@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+  <Name value="Imperial Autocracy" />
+  <Id value="ImperialAutocracy" />
+  <Version value="v1.5.7" />
+  <SingleplayerModule value="true" />
+  <MultiplayerModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <DependedModules />
+  <SubModules>
+    <SubModule>
+      <Name value="ImperialAutocracySubModule" />
+      <DLLName value="ImperialAutocracy.dll" />
+      <SubModuleClassType value="ImperialAutocracy.SubModule" />
+      <Tags>
+        <Tag key="DedicatedServerType" value="none" />
+        <Tag key="IsNoRenderModeElement" value="false" />
+      </Tags>
+    </SubModule>
+  </SubModules>
+  <Xmls />
+</Module>

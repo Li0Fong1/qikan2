@@ -1,0 +1,1222 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Party.PartyComponents;
+using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Core;
+using TaleWorlds.Library;
+using TaleWorlds.Localization;
+using TaleWorlds.SaveSystem;
+
+namespace ImperialAutocracy
+{
+    // 说明：原先自定义的 WarPartyComponent 子类会在 WarPartyComponent.OnInitialize()
+    // 里调用 Clan.OnWarPartyAdded()，而自定义组件没有实现 Clan（返回 null），
+    // 导致 NullReferenceException —— 这就是「授兵」按钮一直没反应的原因。
+    // 现在统一改用游戏内置的 LordPartyComponent，既不会再崩，也不会破坏存档序列化。
+
+    /// <summary>
+    /// 封建专制朝政系统：军令、分封、伙伴领兵、宗室婚配与一夫多妻。
+    /// 全部使用游戏公开 API，不注入 Harmony 补丁。
+    /// </summary>
+    public class ImperialCourtBehavior : CampaignBehaviorBase
+    {
+        private const int MaxOptions = 8;
+
+        public override void RegisterEvents()
+        {
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, OnSessionLaunched);
+            CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
+            CampaignEvents.HeroCreated.AddNonSerializedListener(this, OnHeroCreated);
+            CampaignEvents.OnGivenBirthEvent.AddNonSerializedListener(this, OnGivenBirth);
+            CampaignEvents.TickEvent.AddNonSerializedListener(this, dt => IAMenu.OnTick(dt));
+            IA.Log("ImperialCourtBehavior events registered.");
+        }
+
+        public override void SyncData(IDataStore dataStore)
+        {
+            // 所有状态都保存在角色的 EncyclopediaText 元数据中，随存档自动序列化。
+        }
+
+        // ------------------------------------------------------------------
+        // 菜单
+        // ------------------------------------------------------------------
+
+        private void OnSessionLaunched(CampaignGameStarter starter)
+        {
+            try { RegisterMenus(starter); }
+            catch (Exception ex) { IA.LogException("RegisterMenus", ex); }
+        }
+
+        private void AddEntry(CampaignGameStarter s, string menuId)
+        {
+            try
+            {
+                if (s.GetPresumedGameMenu(menuId) == null) return;
+                s.AddGameMenuOption(menuId, "ia_court_entry", "王庭朝政……",
+                    IAMenu.Cond(() => IA.Player != null && IA.Player.Clan != null),
+                    IAMenu.Act("Court.openCourt", () => IAMenu.Open("ia_court")),
+                    false, 1, false, null);
+            }
+            catch (Exception ex) { IA.LogException("AddEntry:" + menuId, ex); }
+        }
+
+        private void RegisterMenus(CampaignGameStarter s)
+        {
+            AddEntry(s, "town");
+            AddEntry(s, "castle");
+            AddEntry(s, "village");
+
+            s.AddGameMenu("ia_court", "王庭朝政 · 封建专制",
+                a => IAMenu.Track("ia_court"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+
+            s.AddGameMenuOption("ia_court", "ia_cmd_follow", "奉诏：诸军随朕而行",
+                IAMenu.Cond(() => IA.Player != null && IA.PlayerKingdom != null),
+                IAMenu.Act("Court.cmd.follow", () => SetCommand(1, null)), false, 0, false, null);
+            s.AddGameMenuOption("ia_court", "ia_cmd_attack", "奉诏：诸军合围此地",
+                IAMenu.Cond(() => Settlement.CurrentSettlement != null && Settlement.CurrentSettlement.MapFaction != null &&
+                     IA.PlayerKingdom != null && Settlement.CurrentSettlement.MapFaction != IA.PlayerKingdom),
+                IAMenu.Act("Court.cmd.attack", () => SetCommand(2, Settlement.CurrentSettlement)), false, 1, false, null);
+            s.AddGameMenuOption("ia_court", "ia_cmd_defend", "奉诏：诸军回防疆土",
+                IAMenu.Cond(() => IA.Player != null && IA.PlayerKingdom != null),
+                IAMenu.Act("Court.cmd.defend", () => SetCommand(3, null)), false, 2, false, null);
+            s.AddGameMenuOption("ia_court", "ia_cmd_offensive", "奉诏：诸军战略进攻",
+                IAMenu.Cond(() => IA.Player != null && IA.PlayerKingdom != null),
+                IAMenu.Act("Court.cmd.offensive", () => SetCommand(4, null)), false, 3, false, null);
+            s.AddGameMenuOption("ia_court", "ia_cmd_free", "罢令：恢复将领自主",
+                IAMenu.Cond(() => IA.Player != null),
+                IAMenu.Act("Court.cmd.free", () => SetCommand(0, null)), false, 4, false, null);
+
+            s.AddGameMenuOption("ia_court", "ia_to_enfeoff", "册封诸侯王／赐予采邑",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.toEnfeoff", () => IAMenu.Open("ia_enfeoff")), false, 5, false, null);
+            s.AddGameMenuOption("ia_court", "ia_to_commander", "任命伙伴独立领兵",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.toCommander", () => IAMenu.Open("ia_commander")), false, 6, false, null);
+            s.AddGameMenuOption("ia_court", "ia_to_harem", "后宫与宗室婚配",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.toHarem", () => IAMenu.Open("ia_harem")), false, 7, false, null);
+            s.AddGameMenuOption("ia_court", "ia_to_dynasty", "国祚社稷（称帝·朝会·储君·百官）……",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.toDynasty", () => IAMenu.Open("ia_dynasty")), false, 8, false, null);
+            s.AddGameMenuOption("ia_court", "ia_leave", "退朝",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
+
+            s.AddGameMenu("ia_enfeoff", "册封诸侯王 —— 第一步：择人",
+                a => IAMenu.RefreshMenu("ia_enfeoff"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+            for (int i = 0; i < MaxOptions; i++)
+            {
+                int idx = i;
+                string optId = "ia_enfeoff_" + i;
+                IAMenu.Text(optId, () =>
+                {
+                    List<Hero> list = EnfeoffCandidates();
+                    if (idx >= list.Count) return "";
+                    Hero h = list[idx];
+                    string fiefs = FiefNamesOf(h);
+                    return "赐封：" + NameOf(h) + "（" + RelationLabel(h) + "）· " +
+                           (fiefs.Length > 0 ? "封地：" + fiefs : "尚无封地");
+                });
+                s.AddGameMenuOption("ia_enfeoff", optId, "…",
+                    IAMenu.Cond(() => idx < EnfeoffCandidates().Count),
+                    IAMenu.Act("Court.enfeoff.pick:" + i, () =>
+                    {
+                        List<Hero> list = EnfeoffCandidates();
+                        Hero p = IA.Player;
+                        if (idx < list.Count && p != null)
+                        {
+                            IA.SetMeta(p, "enfeoffhero", list[idx].StringId ?? "");
+                            IAMenu.Open("ia_enfeoff_fief");
+                        }
+                    }), false, i, false, null);
+            }
+            IAMenu.Text("ia_enfeoff_status", () => EnfeoffStatus());
+            s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_status", "…",
+                IAMenu.Cond(() => EnfeoffCandidates().Count == 0), IAMenu.Act("Court.enfeoff.noop", () => { }),
+                false, 20, false, null);
+            s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_leave", "返回王庭",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.backToCourt", () => IAMenu.Open("ia_court")), false, 99, false, null);
+
+            // 第二步：选择可封之地（列出玩家家族名下所有城镇/城堡，不再局限于当前所在城）
+            s.AddGameMenu("ia_enfeoff_fief", "册封诸侯王 —— 第二步：择地",
+                a => IAMenu.RefreshMenu("ia_enfeoff_fief"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+            for (int i = 0; i < 12; i++)
+            {
+                int idx = i;
+                string optId = "ia_fief_" + i;
+                IAMenu.Text(optId, () =>
+                {
+                    List<Settlement> list = GrantableFiefs();
+                    Hero h = EnfeoffTarget();
+                    if (idx >= list.Count || h == null) return "";
+                    Hero p0 = IA.Player;
+                    string extra = p0 != null && list[idx].OwnerClan != p0.Clan
+                        ? "（夺自" + ClanNameOf(list[idx].OwnerClan) + "）" : "";
+                    return "封「" + list[idx].Name + "」予 " + NameOf(h) + extra + "，建国立藩";
+                });
+                s.AddGameMenuOption("ia_enfeoff_fief", optId, "…",
+                    IAMenu.Cond(() => idx < GrantableFiefs().Count && EnfeoffTarget() != null),
+                    IAMenu.Act("Court.enfeoff.grant:" + i, () =>
+                    {
+                        List<Settlement> list = GrantableFiefs();
+                        Hero h = EnfeoffTarget();
+                        if (idx < list.Count && h != null) GrantFiefTo(h, list[idx]);
+                    }), false, i, false, null);
+            }
+            IAMenu.Text("ia_fief_status", () => FiefStatusLine());
+            s.AddGameMenuOption("ia_enfeoff_fief", "ia_fief_status", "…",
+                IAMenu.Cond(() => GrantableFiefs().Count == 0), IAMenu.Act("Court.fief.noop", () => { }),
+                false, 20, false, null);
+            s.AddGameMenuOption("ia_enfeoff_fief", "ia_fief_leave", "返回上一步（重择人选）",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.backToEnfeoff", () => IAMenu.Open("ia_enfeoff")), false, 99, false, null);
+
+            s.AddGameMenu("ia_commander", "任命伙伴独立领兵",
+                a => IAMenu.RefreshMenu("ia_commander"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+            for (int i = 0; i < MaxOptions; i++)
+            {
+                int idx = i;
+                string optId = "ia_commander_" + i;
+                IAMenu.Text(optId, () =>
+                {
+                    List<Hero> list = CommanderCandidates();
+                    if (idx >= list.Count) return "";
+                    return "授兵：" + NameOf(list[idx]);
+                });
+                s.AddGameMenuOption("ia_commander", optId, "…",
+                    IAMenu.Cond(() => idx < CommanderCandidates().Count),
+                    IAMenu.Act("Court.commander:" + i, () =>
+                    {
+                        List<Hero> list = CommanderCandidates();
+                        if (idx < list.Count) CreateCommanderParty(list[idx]);
+                    }), false, i, false, null);
+            }
+            IAMenu.Text("ia_commander_hint", () => CommanderCandidates().Count == 0
+                ? "暂无可授兵之人：需先在城镇酒馆招募伙伴，且该伙伴尚未入队。"
+                : "");
+            s.AddGameMenuOption("ia_commander", "ia_commander_hint", "…",
+                IAMenu.Cond(() => CommanderCandidates().Count == 0),
+                IAMenu.Act("Court.commander.noop", () => { }), false, 20, false, null);
+            s.AddGameMenuOption("ia_commander", "ia_commander_leave", "返回王庭",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.backToCourt2", () => IAMenu.Open("ia_court")), false, 99, false, null);
+
+            s.AddGameMenu("ia_harem", "后宫与宗室婚配",
+                a => IAMenu.RefreshMenu("ia_harem"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+            for (int i = 0; i < MaxOptions; i++)
+            {
+                int idx = i;
+                string optId = "ia_harem_" + i;
+                IAMenu.Text(optId, () =>
+                {
+                    List<Hero> list = HaremCandidates();
+                    if (idx >= list.Count) return "";
+                    return "纳为侧室：" + NameOf(list[idx]);
+                });
+                s.AddGameMenuOption("ia_harem", optId, "…",
+                    IAMenu.Cond(() => idx < HaremCandidates().Count),
+                    IAMenu.Act("Court.harem:" + i, () =>
+                    {
+                        List<Hero> list = HaremCandidates();
+                        if (idx < list.Count) TakeConcubine(list[idx]);
+                    }), false, i, false, null);
+            }
+            IAMenu.Text("ia_harem_hint", () => HaremCandidates().Count == 0
+                ? "本国暂无可纳之人：需本国贵族中 18–45 岁的未婚女子（且非你血亲）。可先攻灭敌国、招降领主以增人口。"
+                : "");
+            s.AddGameMenuOption("ia_harem", "ia_harem_hint", "…",
+                IAMenu.Cond(() => HaremCandidates().Count == 0),
+                IAMenu.Act("Court.harem.noop", () => { }), false, 19, false, null);
+            s.AddGameMenuOption("ia_harem", "ia_harem_wife", "将侧室中最年长者立为正妻",
+                IAMenu.Cond(() => EffectiveHarem().Count > 0),
+                IAMenu.Act("Court.promoteWife", () => PromoteWife()), false, 20, false, null);
+            s.AddGameMenuOption("ia_harem", "ia_harem_marry", "立即为成年皇子皇女指婚（家族内优先）",
+                IAMenu.Cond(() => IA.Player != null),
+                IAMenu.Act("Court.autoMarry", () => { AutoArrangeMarriages(); IA.Notify("宗室婚配已办理。"); }), false, 21, false, null);
+            s.AddGameMenuOption("ia_harem", "ia_harem_offspring", "宗室子嗣与生育（皇子三子·皇女二子）……",
+                IAMenu.Cond(() => IA.Player != null),
+                IAMenu.Act("Court.offspring", () => IAMenu.Open("ia_offspring")), false, 22, false, null);
+            s.AddGameMenuOption("ia_harem", "ia_harem_leave", "返回王庭",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.backToCourt3", () => IAMenu.Open("ia_court")), false, 99, false, null);
+
+            // ---- 宗室子嗣：婚后台自动生育，皇子至少三子、皇女至少二子 ----
+            s.AddGameMenu("ia_offspring", "宗室子嗣 · 皇嗣开枝",
+                a => IAMenu.RefreshMenu("ia_offspring"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+
+            IAMenu.Text("ia_off_status", () => OffspringStatus());
+            s.AddGameMenuOption("ia_offspring", "ia_off_status", "…",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.off.noop", () => { }), false, 0, false, null);
+
+            for (int i = 0; i < 12; i++)
+            {
+                int idx = i;
+                string optId = "ia_off_" + i;
+                IAMenu.Text(optId, () =>
+                {
+                    List<Hero> list = OffspringCandidates();
+                    if (idx >= list.Count) return "";
+                    Hero c = list[idx];
+                    return "赐嗣：" + NameOf(c) + "（已育 " + OffspringCount(c) + "/" + ChildTargetOf(c) + " 子）";
+                });
+                s.AddGameMenuOption("ia_offspring", optId, "…",
+                    IAMenu.Cond(() => idx < OffspringCandidates().Count),
+                    IAMenu.Act("Court.offspring:" + i, () =>
+                    {
+                        List<Hero> list = OffspringCandidates();
+                        if (idx < list.Count) ForceChild(list[idx]);
+                    }), false, 1 + i, false, null);
+            }
+
+            s.AddGameMenuOption("ia_offspring", "ia_off_all",
+                "一键赐嗣：补足所有未达标的成年皇嗣（皇子三子·皇女二子）",
+                IAMenu.Cond(() => OffspringCandidates().Count > 0),
+                IAMenu.Act("Court.offspringAll", () => FillAllOffspring()), false, 20, false, null);
+            s.AddGameMenuOption("ia_offspring", "ia_off_marry",
+                "先为未婚成年皇嗣指婚（无婚配则无从生育）",
+                IAMenu.Cond(() => IA.Player != null),
+                IAMenu.Act("Court.offspringMarry", () => { AutoArrangeMarriages(); FillAllOffspring(); }), false, 21, false, null);
+            s.AddGameMenuOption("ia_offspring", "ia_off_leave", "返回上一步",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.backToHarem", () => IAMenu.Open("ia_harem")), false, 99, false, null);
+
+            IA.Log("Menus registered: ia_court / ia_enfeoff / ia_commander / ia_harem / ia_offspring");
+            IA.Safe("Court.SelfTest", () =>
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.Append("SELFTEST court: kingdom=");
+                sb.Append(IA.PlayerKingdom != null ? IA.PlayerKingdom.Name.ToString() : "none");
+                sb.Append(" children=").Append(PlayerChildren().Count);
+                sb.Append(" enfeoff=").Append(EnfeoffCandidates().Count);
+                sb.Append(" fiefs=").Append(GrantableFiefs().Count);
+                sb.Append(" commanders=").Append(CommanderCandidates().Count);
+                sb.Append(" harem=").Append(HaremCandidates().Count).Append("/").Append(EffectiveHarem().Count);
+                sb.Append(" repro=").Append(OffspringCandidates().Count);
+                IA.Log(sb.ToString());
+                foreach (Hero c in PlayerChildren())
+                {
+                    IA.Log("SELFTEST child: " + NameOf(c) + " female=" + c.IsFemale + " age=" + (int)c.Age +
+                           " spouse=" + (c.Spouse != null ? NameOf(c.Spouse) : "none") +
+                           " offspring=" + OffspringCount(c) + "/" + ChildTargetOf(c) +
+                           " vassal=" + IA.HasFlag(c, "vassal"));
+                }
+                IA.Log("SELFTEST court-status: " + OffspringStatus());
+            });
+        }
+
+        // ------------------------------------------------------------------
+        // 军令（一次性下发大方向战略，不再每小时重申）
+        // ------------------------------------------------------------------
+
+        private void SetCommand(int mode, Settlement target)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null) return;
+                IA.SetMeta(p, "cmd", mode.ToString());
+                IA.SetMeta(p, "cmdtarget", target != null ? (target.StringId ?? "") : "");
+                string msg = mode == 0 ? "诸军恢复自主行动。"
+                    : mode == 1 ? "军令已下：诸军随朕而行。"
+                    : mode == 2 ? "军令已下：诸军合围" + (target != null ? target.Name.ToString() : "目标") + "。"
+                    : mode == 3 ? "军令已下：诸军回防疆土。"
+                    : "军令已下：诸军战略进攻，见敌即击，攻城拔寨。";
+                IA.Notify(msg);
+                // 一次性应用战略，此后不再每小时重申；直到罢令为止。
+                ApplyArmyOrders();
+            }
+            catch (Exception ex) { IA.LogException("SetCommand", ex); }
+        }
+
+        private void ApplyArmyOrders()
+        {
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null || p.Clan.Kingdom == null) return;
+            int mode;
+            if (!int.TryParse(IA.GetMeta(p, "cmd") ?? "0", out mode)) mode = 0;
+
+            Kingdom myKingdom = p.Clan.Kingdom;
+
+            // 罢令：解除管制，恢复将领自主决策。
+            if (mode == 0)
+            {
+                foreach (MobileParty party in MobileParty.All)
+                {
+                    IA.Safe("ReleaseParty", () =>
+                    {
+                        if (party == null || !party.IsActive || party.LeaderHero == null) return;
+                        Hero leader = party.LeaderHero;
+                        if (leader == p) return;
+                        if (leader.Clan == null || leader.Clan.Kingdom != myKingdom) return;
+                        if (party.Army == null && !party.IsLordParty) return;
+                        party.Ai.SetDoNotMakeNewDecisions(false);
+                        party.Ai.RethinkAtNextHourlyTick = true;
+                    });
+                }
+                IA.SetMeta(p, "cmdlog", "0");
+                IA.Log("Army orders lifted; lords released.");
+                return;
+            }
+
+            Settlement target = null;
+            if (mode == 2)
+            {
+                string id = IA.GetMeta(p, "cmdtarget");
+                if (!string.IsNullOrEmpty(id)) target = Settlement.Find(id);
+                if (target == null) { IA.Notify("合围目标已失效。"); return; }
+            }
+
+            MobileParty playerParty = p.PartyBelongedTo;
+            CampaignVec2 origin = playerParty != null ? playerParty.Position : CampaignVec2.Zero;
+            int affected = 0;
+            foreach (MobileParty party in MobileParty.All)
+            {
+                IA.Safe("ApplyOrder.Party", () =>
+                {
+                    if (party == null || !party.IsActive || party.LeaderHero == null) return;
+                    Hero leader = party.LeaderHero;
+                    if (leader == p) return;
+                    if (leader.Clan == null || leader.Clan.Kingdom != myKingdom) return;
+                    if (party.Army == null && !party.IsLordParty) return;
+
+                    bool isArmyLeader = party.Army != null && party.Army.LeaderParty == party;
+                    bool isAttached = party.Army != null && !isArmyLeader;
+
+                    // 附属于军团的部队跟随军团本身，不下发独立移动令。
+                    if (isAttached) return;
+
+                    party.Ai.SetDoNotMakeNewDecisions(true);
+
+                    switch (mode)
+                    {
+                        case 1: // 随朕而行：持续护卫玩家部队
+                            if (playerParty != null && playerParty.IsActive)
+                                party.SetMoveEscortParty(playerParty, MobileParty.NavigationType.Default, false);
+                            else if (Settlement.CurrentSettlement != null)
+                                party.SetMoveGoToSettlement(Settlement.CurrentSettlement, MobileParty.NavigationType.Default, false);
+                            break;
+
+                        case 2: // 合围此地：围攻指定敌城
+                            if (target == null) return;
+                            party.SetMoveBesiegeSettlement(target, MobileParty.NavigationType.Default);
+                            if (isArmyLeader) party.Army.AiBehaviorObject = target;
+                            break;
+
+                        case 3: // 回防疆土：驻防最近的己方城塞
+                            {
+                                Settlement fort = FindNearestFriendlyFortification(p);
+                                if (fort == null) return;
+                                party.SetMoveDefendSettlement(fort, false, MobileParty.NavigationType.Default);
+                                if (isArmyLeader) party.Army.AiBehaviorObject = fort;
+                            }
+                            break;
+
+                        case 4: // 战略进攻：各自寻找最近的敌人交战或攻城
+                            {
+                                MobileParty enemyParty = FindNearestEnemyParty(myKingdom, origin);
+                                Settlement enemyFort = FindNearestEnemyFortification(myKingdom, origin);
+                                if (enemyParty != null && (enemyFort == null ||
+                                    party.Position.Distance(enemyParty.Position) <= party.Position.Distance(enemyFort.Position)))
+                                {
+                                    party.SetMoveEngageParty(enemyParty, MobileParty.NavigationType.Default);
+                                }
+                                else if (enemyFort != null)
+                                {
+                                    party.SetMoveBesiegeSettlement(enemyFort, MobileParty.NavigationType.Default);
+                                    if (isArmyLeader) party.Army.AiBehaviorObject = enemyFort;
+                                }
+                            }
+                            break;
+                    }
+                    affected++;
+                });
+            }
+            string logKey = mode + "/" + (target != null ? target.StringId ?? "" : "");
+            if (affected > 0 && IA.GetMeta(p, "cmdlog") != logKey)
+            {
+                IA.SetMeta(p, "cmdlog", logKey);
+                IA.Log("Strategic order (one-shot) applied to " + affected + " parties, mode=" + mode);
+            }
+        }
+
+        private static MobileParty FindNearestEnemyParty(Kingdom myKingdom, CampaignVec2 origin)
+        {
+            MobileParty best = null;
+            float bestDist = float.MaxValue;
+            foreach (MobileParty party in MobileParty.All)
+            {
+                IA.Safe("FindEnemyParty", () =>
+                {
+                    if (party == null || !party.IsActive || party.LeaderHero == null || party.IsDisorganized) return;
+                    Hero leader = party.LeaderHero;
+                    if (leader == null || leader.Clan == null || leader.Clan.Kingdom == null) return;
+                    if (myKingdom == null || !myKingdom.IsAtWarWith(leader.Clan.Kingdom)) return;
+                    float d = party.Position.Distance(origin);
+                    if (d < bestDist) { bestDist = d; best = party; }
+                });
+            }
+            return best;
+        }
+
+        private static Settlement FindNearestEnemyFortification(Kingdom myKingdom, CampaignVec2 origin)
+        {
+            Settlement best = null;
+            float bestDist = float.MaxValue;
+            foreach (Settlement s in Settlement.All)
+            {
+                IA.Safe("FindEnemyFort", () =>
+                {
+                    if (s == null || !s.IsFortification || s.MapFaction == null) return;
+                    if (myKingdom == null || !myKingdom.IsAtWarWith(s.MapFaction)) return;
+                    float d = s.Position.Distance(origin);
+                    if (d < bestDist) { bestDist = d; best = s; }
+                });
+            }
+            return best;
+        }
+
+        private static Settlement FindNearestFriendlyFortification(Hero p)
+        {
+            Settlement best = null;
+            float bestDist = float.MaxValue;
+            foreach (Settlement s in Settlement.All)
+            {
+                if (s == null || !s.IsFortification || s.MapFaction == null) continue;
+                if (s.MapFaction != p.Clan.Kingdom) continue;
+                float d = s.Position.Distance(p.PartyBelongedTo != null ? p.PartyBelongedTo.Position : s.Position);
+                if (d < bestDist) { bestDist = d; best = s; }
+            }
+            return best;
+        }
+
+        // ------------------------------------------------------------------
+        // 分封与诸侯王
+        // ------------------------------------------------------------------
+
+        private static List<Hero> EnfeoffCandidates()
+        {
+            var result = new List<Hero>();
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return result;
+
+            foreach (Hero h in Hero.AllAliveHeroes)
+            {
+                if (h == p) continue;
+                if (h.Father == p || h.Mother == p)
+                    if (!result.Contains(h)) result.Add(h);
+            }
+            foreach (Hero h in p.Clan.Companions)
+            {
+                if (IA.IsAliveAndActive(h) && h != p && !result.Contains(h)) result.Add(h);
+            }
+            foreach (Hero h in p.Clan.Heroes)
+            {
+                if (IA.IsAliveAndActive(h) && h != p && h.IsLord && !result.Contains(h)) result.Add(h);
+            }
+            // 军中将领：本国所有带兵领主（不只是自家儿女）
+            foreach (MobileParty mp in MobileParty.All)
+            {
+                Hero lh = mp != null ? mp.LeaderHero : null;
+                if (lh == null || lh == p || !IA.IsAliveAndActive(lh)) continue;
+                if (IA.PlayerKingdom == null || lh.Clan == null || lh.Clan.Kingdom != IA.PlayerKingdom) continue;
+                if (!result.Contains(lh)) result.Add(lh);
+            }
+            return result;
+        }
+
+        /// <summary>玩家家族名下的全部城镇与城堡（可作封地）。</summary>
+        private static List<Settlement> OwnedFiefs()
+        {
+            var result = new List<Settlement>();
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return result;
+            foreach (Settlement s in Settlement.All)
+            {
+                if (s == null || !s.IsFortification) continue;
+                if (s.OwnerClan == p.Clan) result.Add(s);
+            }
+            result.Sort((a, b) => string.Compare(a.Name.ToString(), b.Name.ToString(), StringComparison.Ordinal));
+            return result;
+        }
+
+        private static string FiefNamesOf(Hero h)
+        {
+            var names = new List<string>();
+            foreach (Settlement s in FiefsOf(h))
+            {
+                names.Add(s.Name.ToString());
+                if (names.Count >= 3) break;
+            }
+            return string.Join("、", names.ToArray());
+        }
+
+        private static List<Settlement> FiefsOf(Hero h)
+        {
+            var result = new List<Settlement>();
+            if (h == null || h.Clan == null) return result;
+            foreach (Settlement s in h.Clan.Settlements)
+                if (s != null && s.IsFortification) result.Add(s);
+            return result;
+        }
+
+        private static Hero EnfeoffTarget()
+        {
+            Hero p = IA.Player;
+            if (p == null) return null;
+            string id = IA.GetMeta(p, "enfeoffhero");
+            if (string.IsNullOrEmpty(id)) return null;
+            Hero h = Hero.Find(id);
+            return IA.IsAliveAndActive(h) ? h : null;
+        }
+
+        private static string EnfeoffStatus()
+        {
+            Hero p = IA.Player;
+            if (p == null) return "";
+            if (EnfeoffCandidates().Count > 0) return "";
+            if (IA.PlayerKingdom == null)
+                return "尚无王国：请先在「国祚社稷」中建国称帝，方能裂土封王。";
+            return "暂无可封之人：需有成年子女、伙伴或族中领主。";
+        }
+
+        /// <summary>可封之地：优先本国君主名下所有城镇城堡（可夺地改封），否则只列自家封地。</summary>
+        private static List<Settlement> GrantableFiefs()
+        {
+            var own = OwnedFiefs();
+            Hero p = IA.Player;
+            Kingdom k = IA.PlayerKingdom;
+            if (p == null || k == null) return own;
+            try
+            {
+                if (k.RulingClan != p.Clan) return own;   // 非君主只能封自己名下之地
+                foreach (Settlement s in k.Settlements)
+                {
+                    if (s == null || !s.IsFortification) continue;
+                    if (own.Contains(s)) continue;
+                    own.Add(s);
+                }
+            }
+            catch (Exception ex) { IA.LogException("GrantableFiefs", ex); }
+            return own;
+        }
+
+        private static string ClanNameOf(Clan c)
+        {
+            try { return c != null && c.Name != null ? c.Name.ToString() : "他人"; }
+            catch { return "他人"; }
+        }
+
+        private static string FiefStatusLine()
+        {
+            Hero p = IA.Player;
+            if (p == null) return "";
+            int n = GrantableFiefs().Count;
+            if (n > 0)
+                return "可封之地共 " + n + " 处。封出一处即转归藩王；若为君主，亦可夺他族之地改封。";
+            return IA.PlayerKingdom == null
+                ? "你尚未建国，无地可封。请先在「国祚社稷」称帝，并据有城镇或城堡。"
+                : "本国名下暂无城镇或城堡可封。请先攻取一座城镇／城堡。";
+        }
+
+        /// <summary>把指定封地赐给指定人选；若其尚未立藩，先为其建藩国。</summary>
+        private void GrantFiefTo(Hero h, Settlement s)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null || h == null || s == null) return;
+                if (!s.IsFortification) { IA.Notify("此地不是城镇或城堡，不能封。"); return; }
+                Kingdom k0 = IA.PlayerKingdom;
+                bool mine = s.OwnerClan == p.Clan;
+                bool canTake = k0 != null && k0.RulingClan == p.Clan &&
+                               s.OwnerClan != null && s.OwnerClan.Kingdom == k0;
+                if (!mine && !canTake)
+                {
+                    IA.Notify("「" + s.Name + "」不在你手中，无法赐封。");
+                    return;
+                }
+                if (IA.PlayerKingdom == null)
+                {
+                    IA.Notify("你尚未建国，无宗藩可立。请先在「国祚社稷」称帝。");
+                    return;
+                }
+
+                if (!IA.HasFlag(h, "vassal"))
+                {
+                    Clan clan = Clan.CreateClan("ia_vassal_" + SafeId(h));
+                    if (clan == null) { IA.Notify("建藩失败：无法创建家族。"); return; }
+                    clan.Kingdom = IA.PlayerKingdom;
+                    clan.IsNoble = true;
+                    clan.SetLeader(h);
+                    h.Clan = clan;
+                    IA.SetFlag(h, "vassal", true);
+                    IA.SetMeta(h, "vassalclan", clan.StringId ?? "");
+                }
+
+                ChangeOwnerOfSettlementAction.ApplyByGift(s, h);
+                IA.SetMeta(p, "enfeoffhero", "");
+                IA.Notify("朕赐" + NameOf(h) + "以" + s.Name + "，列土为藩，永为藩屏。");
+                IA.Log("Granted " + s.Name + " to " + NameOf(h));
+            }
+            catch (Exception ex)
+            {
+                IA.LogException("GrantFiefTo", ex);
+                IA.Notify("册封失败：" + ex.GetType().Name + "，详见 mod.log。");
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 伙伴独立领兵
+        // ------------------------------------------------------------------
+
+        private static List<Hero> CommanderCandidates()
+        {
+            var result = new List<Hero>();
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return result;
+            foreach (Hero h in p.Clan.Companions)
+            {
+                if (!IA.IsAliveAndActive(h)) continue;
+                if (h.PartyBelongedTo != null) continue;
+                if (IA.HasFlag(h, "vassal")) continue;
+                if (!result.Contains(h)) result.Add(h);
+            }
+            return result;
+        }
+
+        private void CreateCommanderParty(Hero h)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                MobileParty pp = p != null ? p.PartyBelongedTo : null;
+                if (pp == null) { IA.Notify("你需要在大地图上才能授兵。"); return; }
+                if (h == null || !IA.IsAliveAndActive(h)) { IA.Notify("此人不在了。"); return; }
+                if (h.PartyBelongedTo != null) { IA.Notify(NameOf(h) + "已在军中效力。"); return; }
+                if (p.Clan == null || p.Clan.DefaultPartyTemplate == null)
+                { IA.Notify("家族兵源未就绪，无法组建部队。"); return; }
+                if (!string.IsNullOrEmpty(IA.GetMeta(h, "cmdparty")))
+                {
+                    IA.Notify(NameOf(h) + "已领一军，无需再授。");
+                    return;
+                }
+
+                var init = new LordPartyComponent.InitializationArgs(pp.Position, 1f, p.Clan.HomeSettlement);
+                var component = NewLordComponent(h, init);
+                if (component == null) { IA.Notify("授兵失败：无法组建藩镇部队。"); return; }
+                MobileParty party = MobileParty.CreateParty("ia_cmd_" + SafeId(h), component);
+                if (party == null) { IA.Notify("授兵失败：无法创建部队。"); return; }
+
+                party.InitializeMobilePartyAtPosition(p.Clan.DefaultPartyTemplate, pp.Position);
+                if (p.Clan.BasicTroop != null)
+                    party.AddElementToMemberRoster(p.Clan.BasicTroop, 30, false);
+                // 独立领军：不跟随玩家，自行行动；皇帝下军令时再由 ApplyArmyOrders 统一调度。
+                party.Ai.SetDoNotMakeNewDecisions(false);
+                party.Ai.RethinkAtNextHourlyTick = true;
+                Settlement baseFort = p.Clan.HomeSettlement ?? Settlement.CurrentSettlement;
+                if (baseFort != null) party.SetMoveGoToSettlement(baseFort, MobileParty.NavigationType.Default, false);
+                IA.SetMeta(h, "cmdparty", party.StringId ?? "");
+                IA.Notify("授" + NameOf(h) + "兵三十，令其自立一军，自行征战；朕下军令时听调。");
+                IA.Log("Created commander party for " + NameOf(h) + " id=" + party.StringId);
+            }
+            catch (Exception ex)
+            {
+                IA.LogException("CreateCommanderParty", ex);
+                IA.Notify("授兵失败：" + ex.GetType().Name + "，详见 mod.log。");
+            }
+        }
+
+        /// <summary>
+        /// 用游戏内置 LordPartyComponent（其构造器非公开，用反射取一次并缓存）。
+        /// 优点：类型属于游戏本体，存档序列化完全安全；不会像自定义组件那样在
+        /// OnInitialize 里因为 Clan 为 null 而空引用崩溃。
+        /// </summary>
+        private static LordPartyComponent NewLordComponent(Hero owner, LordPartyComponent.InitializationArgs args)
+        {
+            try
+            {
+                if (_lordCtor == null)
+                {
+                    _lordCtor = typeof(LordPartyComponent)
+                        .GetConstructors(System.Reflection.BindingFlags.Instance |
+                                         System.Reflection.BindingFlags.Public |
+                                         System.Reflection.BindingFlags.NonPublic)
+                        .FirstOrDefault(c => c.GetParameters().Length == 3);
+                }
+                if (_lordCtor == null) return null;
+                return _lordCtor.Invoke(new object[] { owner, owner, args }) as LordPartyComponent;
+            }
+            catch (Exception ex) { IA.LogException("NewLordComponent", ex); return null; }
+        }
+
+        private static System.Reflection.ConstructorInfo _lordCtor;
+
+        // ------------------------------------------------------------------
+        // 一夫多妻与宗室婚配
+        // ------------------------------------------------------------------
+
+        private static List<Hero> HaremCandidates()
+        {
+            var result = new List<Hero>();
+            Hero p = IA.Player;
+            if (p == null) return result;
+            foreach (Hero h in Hero.AllAliveHeroes)
+            {
+                if (!h.IsFemale || h == p || h.Age < 18 || h.Age > 45) continue;
+                if (h.Father == p || h.Mother == p) continue;       // 不纳亲生子女
+                if (p.Father == h || p.Mother == h) continue;       // 不纳亲生父母
+                if (h.Clan == null || IA.PlayerKingdom == null || h.Clan.Kingdom != IA.PlayerKingdom) continue;
+                if (!result.Contains(h)) result.Add(h);
+            }
+            return result;
+        }
+
+        private static List<Hero> EffectiveHarem()
+        {
+            var result = new List<Hero>();
+            Hero p = IA.Player;
+            if (p == null) return result;
+            string raw = IA.GetMeta(p, "harem") ?? "";
+            foreach (string id in raw.Split(','))
+            {
+                if (string.IsNullOrEmpty(id)) continue;
+                Hero h = Hero.Find(id);
+                if (IA.IsAliveAndActive(h) && !result.Contains(h)) result.Add(h);
+            }
+            if (IA.IsAliveAndActive(p.Spouse) && !result.Contains(p.Spouse)) result.Add(p.Spouse);
+            return result;
+        }
+
+        private void TakeConcubine(Hero h)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null || h == null) return;
+                var meta = IA.ReadMeta(p);
+                string raw = meta.ContainsKey("harem") ? meta["harem"] : "";
+                var ids = raw.Split(',').Where(x => !string.IsNullOrEmpty(x)).ToList();
+                string id = SafeId(h);
+                if (!ids.Contains(id)) ids.Add(id);
+                meta["harem"] = string.Join(",", ids);
+                IA.WriteMeta(p, meta);
+                h.Clan = p.Clan;
+                try { h.Spouse = p; } catch (Exception ex) { IA.LogException("SetConcubineSpouse", ex); }
+                IA.Notify("已纳" + NameOf(h) + "为侧室，入我宗族。");
+                IA.Log("Concubine added: " + NameOf(h));
+            }
+            catch (Exception ex) { IA.LogException("TakeConcubine", ex); }
+        }
+
+        private void PromoteWife()
+        {
+            try
+            {
+                Hero p = IA.Player;
+                var list = EffectiveHarem().Where(h => h != p.Spouse).OrderByDescending(h => h.Age).ToList();
+                if (list.Count == 0) { IA.Notify("尚无侧室可立。"); return; }
+                Hero h = list[0];
+                if (p.Spouse != null && p.Spouse != h) TakeConcubine(p.Spouse);
+                p.Spouse = h;
+                h.Spouse = p;
+                h.Clan = p.Clan;
+                IA.Notify("立" + NameOf(h) + "为正妻。");
+            }
+            catch (Exception ex) { IA.LogException("PromoteWife", ex); }
+        }
+
+        private void OnDailyTick()
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null) return;
+                if (!IA.HasFlag(p, "welcomed"))
+                {
+                    IA.SetFlag(p, "welcomed", true);
+                    IA.Notify("【帝国朝政】已启用：进入任意城镇、城堡或村庄，菜单里选择「王庭朝政……」与「军功爵位……」。");
+                }
+                KeepDaughtersInClan(p);
+                AutoArrangeMarriages();
+                ImpregnateConcubines();
+                AutoReproduce();
+            }
+            catch (Exception ex) { IA.LogException("DailyTick", ex); }
+        }
+
+        private static void KeepDaughtersInClan(Hero p)
+        {
+            if (p.Clan == null) return;
+            foreach (Hero h in Hero.AllAliveHeroes)
+            {
+                if (!h.IsFemale || h == p) continue;
+                if (h.Father != p && h.Mother != p) continue;
+                if (IA.HasFlag(h, "vassal")) continue;      // 已受封的诸侯王之女另论
+                if (h.Clan != p.Clan)
+                {
+                    try { h.Clan = p.Clan; IA.Log("Kept daughter in clan: " + NameOf(h)); }
+                    catch (Exception ex) { IA.LogException("KeepDaughter", ex); }
+                }
+            }
+        }
+
+        private static void AutoArrangeMarriages()
+        {
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return;
+            var usedThisPass = new HashSet<Hero>();
+            foreach (Hero child in Hero.AllAliveHeroes)
+            {
+                if (child == p || child.Age < 18) continue;
+                if (child.Father != p && child.Mother != p) continue;
+                if (IA.HasFlag(child, "vassal")) continue;
+                if (child.Spouse != null || IA.HasFlag(child, "married")) continue;
+
+                Hero spouse = null;
+                // 优先在本家族内择偶
+                foreach (Hero c in p.Clan.Heroes)
+                {
+                    if (!IA.IsAliveAndActive(c) || c == child || c.Spouse != null) continue;
+                    if (usedThisPass.Contains(c)) continue;
+                    if (c.IsFemale == child.IsFemale) continue;
+                    if (c.Age < 18 || c.Age > 50) continue;
+                    if (c.Father == p || c.Mother == p || child.Father == c || child.Mother == c) continue;
+                    spouse = c;
+                    break;
+                }
+                // 其次在本国贵族中择偶
+                if (spouse == null && IA.PlayerKingdom != null)
+                {
+                    foreach (Hero c in Hero.AllAliveHeroes)
+                    {
+                        if (!IA.IsAliveAndActive(c) || c == child || c.Spouse != null) continue;
+                        if (usedThisPass.Contains(c)) continue;
+                        if (c.IsFemale == child.IsFemale) continue;
+                        if (c.Age < 18 || c.Age > 45) continue;
+                        if (c.Clan == null || c.Clan.Kingdom != IA.PlayerKingdom) continue;
+                        if (c.Father == p || c.Mother == p || child.Father == c || child.Mother == c) continue;
+                        spouse = c;
+                        break;
+                    }
+                }
+                if (spouse == null) continue;
+
+                usedThisPass.Add(spouse);
+                try
+                {
+                    MarriageAction.Apply(child, spouse, true);
+                }
+                catch (Exception ex) { IA.LogException("ArrangeMarriage", ex); }
+
+                // 游戏有时会拒绝（对方已有婚约等），此时直接写入夫妻关系，保证后续能生育
+                try
+                {
+                    if (child.Spouse == null) child.Spouse = spouse;
+                    if (spouse.Spouse == null) spouse.Spouse = child;
+                    spouse.Clan = p.Clan;   // 婚配对象归入我族
+                }
+                catch (Exception ex) { IA.LogException("ArrangeMarriage.bind", ex); }
+
+                if (child.Spouse == null && spouse.Spouse == null)
+                {
+                    IA.Log("Marriage refused: " + NameOf(child) + " x " + NameOf(spouse));
+                    continue;
+                }
+
+                IA.SetFlag(child, "married", true);
+                IA.SetFlag(spouse, "married", true);
+                IA.Notify("奉旨完婚：" + NameOf(child) + " 与 " + NameOf(spouse));
+                IA.Log("Married " + NameOf(child) + " with " + NameOf(spouse));
+            }
+        }
+
+        private static void ImpregnateConcubines()
+        {
+            Hero p = IA.Player;
+            if (p == null) return;
+            foreach (Hero w in EffectiveHarem())
+            {
+                if (!IA.IsAliveAndActive(w) || w.Age < 18 || w.Age > 42) continue;
+                if (w.IsPregnant) continue;
+                if (w.Spouse == null) { try { w.Spouse = p; } catch (Exception ex) { IA.LogException("HaremSpouseFix", ex); } }
+                if (MBRandom.RandomFloat < 0.06f)
+                {
+                    try
+                    {
+                        // 必须走 MakePregnantAction：它会同时设置 IsPregnant 并触发
+                        // OnChildConceived，游戏的 PregnancyCampaignBehavior 才会登记预产期。
+                        // 直接写 IsPregnant = true 会在下一次日结算时被清掉，永远不会生。
+                        MakePregnantAction.Apply(w);
+                        IA.Notify("后宫报喜：" + NameOf(w) + "有孕。");
+                        IA.Log("Concubine pregnant: " + NameOf(w));
+                    }
+                    catch (Exception ex) { IA.LogException("Impregnate", ex); }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 宗室生育：皇子至少三子，皇女至少二子
+        // ------------------------------------------------------------------
+
+        private const int SonChildTarget = 3;       // 皇子（男）至少三子
+        private const int DaughterChildTarget = 2;  // 皇女（女）至少二子
+        private const int ChildBirthIntervalDays = 90;
+
+        private static int ChildTargetOf(Hero child)
+        {
+            return child != null && child.IsFemale ? DaughterChildTarget : SonChildTarget;
+        }
+
+        /// <summary>玩家所有存活的亲生子女。</summary>
+        private static List<Hero> PlayerChildren()
+        {
+            var list = new List<Hero>();
+            Hero p = IA.Player;
+            if (p == null) return list;
+            foreach (Hero h in Hero.AllAliveHeroes)
+            {
+                if (!IA.IsAliveAndActive(h) || h == p) continue;
+                if (h.Father == p || h.Mother == p) list.Add(h);
+            }
+            return list;
+        }
+
+        /// <summary>该角色现有的存活子女数（不论婚生与否）。</summary>
+        private static int OffspringCount(Hero parent)
+        {
+            if (parent == null) return 0;
+            int n = 0;
+            foreach (Hero h in Hero.AllAliveHeroes)
+            {
+                if (!IA.IsAliveAndActive(h)) continue;
+                if (h.Father == parent || h.Mother == parent) n++;
+            }
+            return n;
+        }
+
+        /// <summary>玩家尚未育足的成年已婚子女（受封诸侯王者不在此列）。</summary>
+        private static List<Hero> OffspringCandidates()
+        {
+            var result = new List<Hero>();
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return result;
+            foreach (Hero child in Hero.AllAliveHeroes)
+            {
+                if (!IA.IsAliveAndActive(child) || child == p) continue;
+                if (child.Father != p && child.Mother != p) continue;
+                if (child.Age < 18) continue;
+                if (IA.HasFlag(child, "vassal")) continue;
+                if (child.Spouse == null) continue;
+                if (OffspringCount(child) >= ChildTargetOf(child)) continue;
+                result.Add(child);
+            }
+            return result;
+        }
+
+        private static string OffspringStatus()
+        {
+            Hero p = IA.Player;
+            if (p == null) return "";
+            int sons = 0, daughters = 0, grand = 0;
+            foreach (Hero child in Hero.AllAliveHeroes)
+            {
+                if (!IA.IsAliveAndActive(child) || child == p) continue;
+                if (child.Father != p && child.Mother != p) continue;
+                if (child.Age < 18) continue;
+                if (child.IsFemale) daughters++; else sons++;
+                grand += OffspringCount(child);
+            }
+            return "皇嗣情况：皇子 " + sons + " 人（各至少 3 子）、皇女 " + daughters +
+                   " 人（各至少 2 子），现有孙辈 " + grand + " 人。婚后台每 90 日自动求子。";
+        }
+
+        /// <summary>每日自动：已婚成年子女未达子嗣定额者，令其配偶受孕。</summary>
+        private static void AutoReproduce()
+        {
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return;
+            double now = CampaignTime.Now.ToDays;
+            foreach (Hero child in Hero.AllAliveHeroes)
+            {
+                if (!IA.IsAliveAndActive(child) || child == p) continue;
+                if (child.Father != p && child.Mother != p) continue;
+                if (child.Age < 18) continue;
+                if (IA.HasFlag(child, "vassal")) continue;
+
+                Hero spouse = child.Spouse;
+                if (spouse == null) continue;
+                if (OffspringCount(child) >= ChildTargetOf(child)) continue;
+
+                Hero mother = child.IsFemale ? child : spouse;
+                Hero father = child.IsFemale ? spouse : child;
+                if (!IA.IsAliveAndActive(mother) || !IA.IsAliveAndActive(father)) continue;
+                if (mother.Age < 18 || mother.Age > 42) continue;
+                if (mother.IsPregnant) continue;
+                if (mother.Spouse == null) continue;
+
+                int next = IA.GetInt(child, "nextBirth", 0);
+                if ((int)now < next) continue;
+                IA.SetInt(child, "nextBirth", (int)now + ChildBirthIntervalDays);
+
+                try
+                {
+                    MakePregnantAction.Apply(mother);
+                    IA.Notify("宗室报喜：" + (child.IsFemale ? "皇女" : "皇子") + NameOf(child) +
+                              " 有后，配偶" + NameOf(mother) + "有孕。");
+                    IA.Log("Imperial offspring conceived: child=" + NameOf(child) +
+                           " mother=" + NameOf(mother) + " count=" + OffspringCount(child) +
+                           "/" + ChildTargetOf(child));
+                }
+                catch (Exception ex) { IA.LogException("AutoReproduce", ex); }
+            }
+        }
+
+        /// <summary>立即为某个子女添一子（相当于催生，用于菜单手动补足）。</summary>
+        private void ForceChild(Hero child)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null || child == null) return;
+                Hero spouse = child.Spouse;
+                if (spouse == null) { IA.Notify(NameOf(child) + "尚未婚配，无从生育。"); return; }
+
+                Hero mother = child.IsFemale ? child : spouse;
+                Hero father = child.IsFemale ? spouse : child;
+                if (!IA.IsAliveAndActive(mother) || !IA.IsAliveAndActive(father))
+                { IA.Notify("配偶已故，无法添嗣。"); return; }
+                if (mother.Age < 16) { IA.Notify("配偶年幼，尚不宜生育。"); return; }
+
+                int have = OffspringCount(child);
+                int target = ChildTargetOf(child);
+                if (have >= target) { IA.Notify(NameOf(child) + "已育 " + have + " 子，已足额。"); return; }
+
+                bool female = MBRandom.RandomFloat < 0.5f;
+                Hero baby = HeroCreator.DeliverOffSpring(mother, father, female);
+                if (baby == null) { IA.Notify("生育失败，请查看日志。"); return; }
+
+                try
+                {
+                    if (!mother.Children.Contains(baby)) mother.Children.Add(baby);
+                    if (!father.Children.Contains(baby)) father.Children.Add(baby);
+                    if (baby.Clan != p.Clan) baby.Clan = p.Clan;
+                }
+                catch (Exception ex) { IA.LogException("ForceChild.bind", ex); }
+
+                IA.SetInt(child, "nextBirth", (int)CampaignTime.Now.ToDays + ChildBirthIntervalDays);
+                IA.Notify("宗室添丁：" + NameOf(child) + " 得" + (baby.IsFemale ? "女" : "子") +
+                          " " + NameOf(baby) + "（现有 " + (have + 1) + "/" + target + " 子）。");
+                IA.Log("ForceChild born: parent=" + NameOf(child) + " baby=" + NameOf(baby));
+            }
+            catch (Exception ex) { IA.LogException("ForceChild", ex); }
+        }
+
+        private void FillAllOffspring()
+        {
+            try
+            {
+                AutoArrangeMarriages();
+                List<Hero> list = OffspringCandidates();
+                if (list.Count == 0) { IA.Notify("皇嗣均已育足，或尚无已婚成年子女。"); return; }
+                int born = 0;
+                foreach (Hero child in list)
+                {
+                    int guard = 0;
+                    while (OffspringCount(child) < ChildTargetOf(child) && guard < 6)
+                    {
+                        int before = OffspringCount(child);
+                        ForceChild(child);
+                        guard++;
+                        if (OffspringCount(child) <= before) break;   // 生育失败，避免死循环
+                    }
+                    born++;
+                }
+                IA.Notify("已为 " + born + " 位皇嗣补足子嗣。");
+            }
+            catch (Exception ex) { IA.LogException("FillAllOffspring", ex); }
+        }
+
+        /// <summary>游戏自然分娩回调：皇嗣添丁时告知玩家。</summary>
+        private void OnGivenBirth(Hero mother, List<Hero> babies, int stillbornCount)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null || mother == null || babies == null) return;
+                Hero father = mother.Spouse;
+                if (father == null) return;
+
+                bool isOurLine = father == p || mother == p ||
+                                 father.Father == p || father.Mother == p ||
+                                 mother.Father == p || mother.Mother == p;
+                if (!isOurLine) return;
+
+                foreach (Hero baby in babies)
+                {
+                    if (baby == null) continue;
+                    try
+                    {
+                        if (baby.Clan != p.Clan && !baby.IsFemale) baby.Clan = p.Clan;
+                    }
+                    catch (Exception ex) { IA.LogException("OnGivenBirth.clan", ex); }
+                }
+                if (babies.Count > 0)
+                {
+                    var names = new List<string>();
+                    foreach (Hero b in babies) names.Add(NameOf(b));
+                    IA.Notify("皇嗣降生：" + string.Join("、", names.ToArray()) + "。");
+                    IA.Log("Birth in imperial line: mother=" + NameOf(mother) +
+                           " babies=" + string.Join(",", names.ToArray()) + " stillborn=" + stillbornCount);
+                }
+            }
+            catch (Exception ex) { IA.LogException("OnGivenBirth", ex); }
+        }
+
+        private void OnHeroCreated(Hero hero, bool isBornNaturally)
+        {
+            try
+            {
+                Hero p = IA.Player;
+                if (p == null || hero == null) return;
+                Hero mother = hero.Mother;
+                if (mother == null || hero.Father != null) return;
+                if (!EffectiveHarem().Contains(mother)) return;
+
+                hero.Father = p;
+                if (!p.Children.Contains(hero)) p.Children.Add(hero);
+                if (!mother.Children.Contains(hero)) mother.Children.Add(hero);
+                hero.Clan = p.Clan;
+                IA.Notify("皇嗣降生：" + NameOf(hero));
+                IA.Log("Imperial child born: " + NameOf(hero) + " mother=" + NameOf(mother));
+            }
+            catch (Exception ex) { IA.LogException("OnHeroCreated", ex); }
+        }
+
+        // ------------------------------------------------------------------
+        // 小工具
+        // ------------------------------------------------------------------
+
+        private static string NameOf(Hero h)
+        {
+            return h != null && h.Name != null ? h.Name.ToString() : "（无名）";
+        }
+
+        private static string RelationLabel(Hero h)
+        {
+            Hero p = IA.Player;
+            if (p == null) return "将领";
+            if (h.Father == p || h.Mother == p) return "皇嗣";
+            if (h.PartyBelongedTo != null && h.PartyBelongedTo.LeaderHero == h) return "军中将领";
+            if (h.IsPlayerCompanion) return "心腹伙伴";
+            return "本国贵族";
+        }
+
+        private static string SafeId(Hero h)
+        {
+            string s = h != null ? h.StringId : "unknown";
+            if (string.IsNullOrEmpty(s)) s = NameOf(h);
+            return new string(s.Where(c => char.IsLetterOrDigit(c) || c == '_').ToArray());
+        }
+    }
+}
