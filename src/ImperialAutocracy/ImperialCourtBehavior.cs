@@ -61,6 +61,12 @@ namespace ImperialAutocracy
         /// </summary>
         private static void SanitizeVassalClans()
         {
+            // 先做结构性自愈：补族名/文化/旗帜/首府，解除残留的伙伴身份，
+            // 把还躺在玩家队伍里的藩王请出来并配上部队。
+            // 这一步做完，家族界面才不会再因为空族名、空旗帜而崩。
+            IA.Safe("Court.Sanitize.Struct", IAClan.RepairAll);
+            IA.Safe("Court.Sanitize.Status", () => IA.Log("SELFTEST vassals: " + IAClan.StatusLine()));
+
             IA.Safe("Court.Sanitize", () =>
             {
                 int fixedCount = 0;
@@ -740,20 +746,29 @@ namespace ImperialAutocracy
                 }
                 if (h.IsClanLeader && p != null && h.Clan == p.Clan)
                 { IA.Notify("族长不可外封，请另择人选。"); return; }
-                if (!IA.HasFlag(h, "vassal"))
+                // 建藩走 IAClan：族名/文化/旗帜/首府/等级、解伙伴身份、改 Occupation、
+                // 退出玩家名册、配属自己的部队，一步都不能少（见 IAClan 类注释）。
+                Clan clan = h.Clan;
+                bool isVassal = IA.HasFlag(h, IAClan.FlagVassal) &&
+                                IAClan.IsVassalClan(clan) && clan != p.Clan;
+                if (!isVassal)
                 {
-                    Clan clan = Clan.CreateClan("ia_vassal_" + SafeId(h));
-                    if (clan == null) { IA.Notify("建藩失败：无法创建家族。"); return; }
-                    clan.Kingdom = IA.PlayerKingdom;
-                    clan.IsNoble = true;
-                    // 必须先入新族，再立为族长：否则族长不属于本家族，引擎后续 tick 会取到空族长。
-                    h.Clan = clan;
-                    clan.SetLeader(h);
-                    IA.SetFlag(h, "vassal", true);
-                    IA.SetMeta(h, "vassalclan", clan.StringId ?? "");
+                    clan = IAClan.CreateLordClan(h, s, IAClan.DefaultClanName(h));
+                    if (clan == null)
+                    {
+                        IA.Notify("建藩失败：无法创建家族，详见 mod.log。");
+                        return;
+                    }
+                    IAClan.GiveVassalParty(h, clan, s);
+                }
+                else
+                {
+                    // 已有藩国：只是再添一块封地，顺手确保他手里有兵。
+                    try { ChangeOwnerOfSettlementAction.ApplyByGift(s, h); }
+                    catch (Exception ex) { IA.LogException("GrantFiefTo.regift", ex); }
+                    IAClan.GiveVassalParty(h, clan, IAClan.FirstFief(clan) ?? s);
                 }
 
-                ChangeOwnerOfSettlementAction.ApplyByGift(s, h);
                 IA.SetMeta(p, "enfeoffhero", "");
                 IA.Notify("朕赐" + NameOf(h) + "以" + s.Name + "，列土为藩，永为藩屏。");
                 IA.Log("Granted " + s.Name + " to " + NameOf(h));
