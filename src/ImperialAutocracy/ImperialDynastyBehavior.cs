@@ -187,11 +187,11 @@ namespace ImperialAutocracy
                 });
                 s.AddGameMenuOption("ia_congress", optId, " ",
                     IAMenu.Cond(() => idx < Memos().Count),
-                    IAMenu.Act("Cg.act:" + i, () => ApproveMemo(idx)), false, 1 + i, false, null);
+                    IAMenu.ActPage("ia_congress", "Cg.act:" + i, () => ApproveMemo(idx)), false, 1 + i, false, null);
             }
             s.AddGameMenuOption("ia_congress", "ia_cg_reject_all", "全部驳回（留中不发）",
                 IAMenu.Cond(() => Memos().Count > 0),
-                IAMenu.Act("Cg.reject", () =>
+                IAMenu.ActPage("ia_congress", "Cg.reject", () =>
                 {
                     IA.SetMeta(IA.Player, "memos", "");
                     IA.Notify("诸奏留中不发。");

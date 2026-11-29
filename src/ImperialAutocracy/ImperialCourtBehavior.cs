@@ -151,41 +151,94 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_court", "ia_to_dynasty", "国祚社稷（称帝·朝会·储君·百官）",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("Court.toDynasty", () => IAMenu.Open("ia_dynasty")), false, 8, false, null);
+            s.AddGameMenuOption("ia_court", "ia_to_politics", "朝堂党争（党争·廷议·荐举）",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.toPolitics", () => { IAPolitics.SetBack("ia_court"); IAMenu.Open("ia_pol"); }), false, 9, false, null);
             s.AddGameMenuOption("ia_court", "ia_leave", "退朝",
                 IAMenu.Cond(() => true), IAMenu.Act("Court.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
 
             s.AddGameMenu("ia_enfeoff", "册封诸侯王 —— 第一步：择人",
                 a => IAMenu.RefreshMenu("ia_enfeoff"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
-            for (int i = 0; i < MaxOptions; i++)
+            for (int i = 0; i < IAPick.PageSize; i++)
             {
                 int idx = i;
                 string optId = "ia_enfeoff_" + i;
                 IAMenu.Text(optId, () =>
                 {
                     List<Hero> list = EnfeoffCandidates();
-                    if (idx >= list.Count) return "";
-                    Hero h = list[idx];
+                    int page = IAPick.ClampPage(IAPick.GetPage("enfpage"), list.Count);
+                    int at = page * IAPick.PageSize + idx;
+                    if (at >= list.Count) return "";
+                    Hero h = list[at];
                     string fiefs = FiefNamesOf(h);
-                    return "赐封：" + NameOf(h) + "（" + RelationLabel(h) + "）· " +
-                           (fiefs.Length > 0 ? "封地：" + fiefs : "尚无封地");
+                    int cut = fiefs.IndexOf('、');
+                    if (cut > 0) fiefs = fiefs.Substring(0, cut) + "…";
+                    string rec = IAPolitics.RecommendationTag(h);
+                    return "赐封 " + NameOf(h) + "（" + RelationLabel(h) + "）" +
+                           (rec.Length > 0 ? " · " + rec : "") +
+                           (fiefs.Length > 0 ? " · " + fiefs : " · 尚无封地");
                 });
                 s.AddGameMenuOption("ia_enfeoff", optId, " ",
-                    IAMenu.Cond(() => idx < EnfeoffCandidates().Count),
+                    IAMenu.Cond(() =>
+                    {
+                        List<Hero> list = EnfeoffCandidates();
+                        int page = IAPick.ClampPage(IAPick.GetPage("enfpage"), list.Count);
+                        return page * IAPick.PageSize + idx < list.Count;
+                    }),
                     IAMenu.Act("Court.enfeoff.pick:" + i, () =>
                     {
                         List<Hero> list = EnfeoffCandidates();
+                        int page = IAPick.ClampPage(IAPick.GetPage("enfpage"), list.Count);
+                        int at = page * IAPick.PageSize + idx;
                         Hero p = IA.Player;
-                        if (idx < list.Count && p != null)
+                        if (at < list.Count && p != null)
                         {
-                            IA.SetMeta(p, "enfeoffhero", list[idx].StringId ?? "");
+                            IA.SetMeta(p, "enfeoffhero", list[at].StringId ?? "");
                             IAMenu.Open("ia_enfeoff_fief");
                         }
                     }), false, i, false, null);
             }
-            IAMenu.Text("ia_enfeoff_status", () => EnfeoffStatus());
+            IAMenu.Text("ia_enfeoff_status", () =>
+            {
+                int n = EnfeoffCandidates().Count;
+                if (n == 0) return EnfeoffStatus();
+                int page = IAPick.ClampPage(IAPick.GetPage("enfpage"), n);
+                return "共 " + n + " 人 · 第 " + (page + 1) + "/" + IAPick.PageCount(n) + " 页 · 点人名择定";
+            });
             s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_status", " ",
-                IAMenu.Cond(() => EnfeoffCandidates().Count == 0), IAMenu.Act("Court.enfeoff.noop", () => { }),
+                IAMenu.Cond(() => true), IAMenu.Act("Court.enfeoff.noop", () => { }),
+                false, 9, false, null);
+            IAMenu.Text("ia_enfeoff_note", () => "※ 裂土除授，唯朕独断；群臣荐举，不代圣裁。");
+            s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_note", " ",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.enfeoff.noop2", () => { }),
                 false, 20, false, null);
+            s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_prev", "上一页",
+                IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("enfpage"), EnfeoffCandidates().Count) > 0),
+                IAMenu.ActPage("ia_enfeoff", "Court.enfeoff.prev", () =>
+                {
+                    int total = EnfeoffCandidates().Count;
+                    IAPick.SetPage("enfpage", IAPick.ClampPage(IAPick.GetPage("enfpage"), total) - 1);
+                }), false, 10, false, null);
+            s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_next", "下一页",
+                IAMenu.Cond(() =>
+                {
+                    int total = EnfeoffCandidates().Count;
+                    int page = IAPick.ClampPage(IAPick.GetPage("enfpage"), total);
+                    return page + 1 < IAPick.PageCount(total);
+                }),
+                IAMenu.ActPage("ia_enfeoff", "Court.enfeoff.next", () =>
+                {
+                    int total = EnfeoffCandidates().Count;
+                    IAPick.SetPage("enfpage", IAPick.ClampPage(IAPick.GetPage("enfpage"), total) + 1);
+                }), false, 11, false, null);
+            s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_grant", "御笔专授 · 不问群臣（择在野／全境）",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("Court.enfeoff.grantpool", () =>
+                {
+                    IAPolitics.SetGrantBack("ia_enfeoff");
+                    IAPick.SetPage("polgrant", 0);
+                    IAMenu.Open("ia_pol_grant");
+                }), false, 12, false, null);
             s.AddGameMenuOption("ia_enfeoff", "ia_enfeoff_leave", "返回王庭",
                 IAMenu.Cond(() => true), IAMenu.Act("Court.backToCourt", () => IAMenu.Open("ia_court")), false, 99, false, null);
 
@@ -208,7 +261,7 @@ namespace ImperialAutocracy
                 });
                 s.AddGameMenuOption("ia_enfeoff_fief", optId, " ",
                     IAMenu.Cond(() => idx < GrantableFiefs().Count && EnfeoffTarget() != null),
-                    IAMenu.Act("Court.enfeoff.grant:" + i, () =>
+                    IAMenu.ActPage("ia_enfeoff", "Court.enfeoff.grant:" + i, () =>
                     {
                         List<Settlement> list = GrantableFiefs();
                         Hero h = EnfeoffTarget();
@@ -219,6 +272,15 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_enfeoff_fief", "ia_fief_status", " ",
                 IAMenu.Cond(() => GrantableFiefs().Count == 0), IAMenu.Act("Court.fief.noop", () => { }),
                 false, 20, false, null);
+            IAMenu.Text("ia_fief_note", () =>
+            {
+                Hero h = EnfeoffTarget();
+                string rec = h != null ? IAPolitics.RecommendationTag(h) : "";
+                return rec.Length > 0 ? "※ 择地之权在朕 ｜ 此人" + rec : "※ 择地之权在朕，群臣不得定夺。";
+            });
+            s.AddGameMenuOption("ia_enfeoff_fief", "ia_fief_note", " ",
+                IAMenu.Cond(() => true), IAMenu.Act("Court.fief.noop2", () => { }),
+                false, 21, false, null);
             s.AddGameMenuOption("ia_enfeoff_fief", "ia_fief_leave", "返回上一步（重择人选）",
                 IAMenu.Cond(() => true), IAMenu.Act("Court.backToEnfeoff", () => IAMenu.Open("ia_enfeoff")), false, 99, false, null);
 
@@ -236,7 +298,7 @@ namespace ImperialAutocracy
                 });
                 s.AddGameMenuOption("ia_commander", optId, " ",
                     IAMenu.Cond(() => idx < CommanderCandidates().Count),
-                    IAMenu.Act("Court.commander:" + i, () =>
+                    IAMenu.ActPage("ia_commander", "Court.commander:" + i, () =>
                     {
                         List<Hero> list = CommanderCandidates();
                         if (idx < list.Count) CreateCommanderParty(list[idx]);
@@ -772,6 +834,7 @@ namespace ImperialAutocracy
                 IA.SetMeta(p, "enfeoffhero", "");
                 IA.Notify("朕赐" + NameOf(h) + "以" + s.Name + "，列土为藩，永为藩屏。");
                 IA.Log("Granted " + s.Name + " to " + NameOf(h));
+                IAPolitics.OnFiefGranted(h);
             }
             catch (Exception ex)
             {

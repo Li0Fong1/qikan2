@@ -166,6 +166,9 @@ namespace ImperialAutocracy
                 IAMenu.Cond(() => true), IAMenu.Act("inst.neige", () => IAMenu.Open("ia_neige")), false, 9, false, null);
             s.AddGameMenuOption("ia_inst", "ia_inst_noble", "宋制爵位（开国男 … 亲王）",
                 IAMenu.Cond(() => true), IAMenu.Act("inst.noble", () => IAMenu.Open("ia_noble")), false, 10, false, null);
+            s.AddGameMenuOption("ia_inst", "ia_inst_pol", "朝堂党争（党争 · 廷议 · 荐举）",
+                IAMenu.Cond(() => true),
+                IAMenu.Act("inst.pol", () => { IAPolitics.SetBack("ia_inst"); IAMenu.Open("ia_pol"); }), false, 11, false, null);
             s.AddGameMenuOption("ia_inst", "ia_inst_leave", "退朝",
                 IAMenu.Cond(() => true), IAMenu.Act("inst.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
         }
@@ -569,10 +572,21 @@ namespace ImperialAutocracy
         // 三省 / 政令逻辑
         // ==================================================================
 
-        /// <summary>尚书令在任 → 六部实效 ×1.5；这是三省制对六部的真实加成。</summary>
+        /// <summary>尚书令在任 → 六部实效 ×1.5；朋党专权 / 皇权威望再作修正。</summary>
         internal static float SixBuMultiplier()
         {
-            return IA.Safe("Inst.SixBuMultiplier", () => PostHolder("shangshu") != null ? 1.5f : 1f, 1f);
+            return IA.Safe("Inst.SixBuMultiplier", () =>
+            {
+                float m = PostHolder("shangshu") != null ? 1.5f : 1f;
+                m *= IAPolitics.CabinetMultiplier();
+                return m;
+            }, 1f);
+        }
+
+        /// <summary>诏令名（供政治系统组议案文字）。</summary>
+        internal static string DecreeNameOf(int idx)
+        {
+            return (idx >= 0 && idx < DecreeName.Length) ? DecreeName[idx] : "政令";
         }
 
         private static Hero PostHolder(string key)
@@ -674,6 +688,7 @@ namespace ImperialAutocracy
                 if (PostHolder("zhongshu") != null) mult += 0.5f;      // 中书令在任，诏令更周详
                 if (PostHolder("menxia") != null) mult += 0.3f;        // 门下审议，去其弊病
                 ApplyDecree(d, mult);
+                IAPolitics.OnDecree(d);
 
                 IA.SetInt(p, "decree", -1);
                 IA.Notify("准奏：" + DecreeName[d] + "（增益 ×" + mult.ToString("0.0") + "）");
@@ -695,7 +710,7 @@ namespace ImperialAutocracy
             });
         }
 
-        private static void ApplyDecree(int d, float mult)
+        internal static void ApplyDecree(int d, float mult)
         {
             Hero p = IA.Player;
             if (p == null) return;
@@ -810,6 +825,7 @@ namespace ImperialAutocracy
                 int d = DraftAt(idx);
                 if (p == null || d < 0) return;
                 ApplyDecree(d, 1.2f);
+                IAPolitics.OnDecree(d);
                 IA.SetInt(p, "draft" + idx, -1);
                 IA.Notify("批红：" + DecreeName[d] + " 依议施行。");
             });
@@ -1245,6 +1261,7 @@ namespace ImperialAutocracy
                     IA.SetMeta(p, "post_" + post, h.StringId ?? "");
                     IA.Notify("授 " + IARanks.Name(h) + " 为" + PostName(post) + "。");
                     IA.Log("Jinshi appointed " + IARanks.Name(h) + " -> " + post);
+                    IAPolitics.OnAppointed(h);
                     IAPick.Invalidate();
                     IAMenu.Open(PickBackMenu());
                     return;
@@ -1265,6 +1282,7 @@ namespace ImperialAutocracy
                     IA.Notify("诏拜 " + IARanks.Name(h) + " 为" + PostName(target) + "。");
                     IA.Log("Post " + target + " = " + IARanks.Name(h));
                 }
+                IAPolitics.OnAppointed(h);
                 IAPick.Invalidate();
                 IAMenu.Open(PickBackMenu());
             });
