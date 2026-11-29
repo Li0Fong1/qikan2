@@ -27,22 +27,22 @@ namespace ImperialAutocracy
         };
 
         /// <summary>每日按军职累积的军功。</summary>
-        internal static readonly int[] MeritPerDay = { 0, 1, 2, 3, 5, 8, 12, 16, 22 };
+        internal static readonly int[] MeritPerDay = { 0, 2, 3, 5, 8, 12, 18, 26, 36 };
 
         /// <summary>除授该军职所需军功（逐级抬升）。</summary>
-        internal static readonly int[] MinMerit = { 0, 20, 90, 220, 450, 800, 1300, 2000, 3000 };
+        internal static readonly int[] MinMerit = { 0, 20, 80, 200, 420, 700, 1100, 1700, 2600 };
 
         internal static readonly string[] Duty =
         {
             "无职",
-            "领五十人，日积军功 1",
-            "领百人，日积军功 2",
-            "佐正将掌军务，日积 3",
-            "掌一军，日积 5",
-            "统数军，日积 8",
-            "总一路兵马，日积 12",
-            "总方面之师，日积 16",
-            "武臣极品，日积 22",
+            "领五十人，日积军功 2",
+            "领百人，日积军功 3",
+            "佐正将掌军务，日积 5",
+            "掌一军，日积 8",
+            "统数军，日积 12",
+            "总一路兵马，日积 18",
+            "总方面之师，日积 26",
+            "武臣极品，日积 36",
         };
 
         // ------------------------------------------------------------------
