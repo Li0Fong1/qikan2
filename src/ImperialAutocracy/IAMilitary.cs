@@ -190,15 +190,67 @@ namespace ImperialAutocracy
         // 军队
         // ==================================================================
 
+        /// <summary>
+        /// 该将所领之军。三种认法，缺一不可：
+        ///   1) 新授之军 id 带 ia_cmd_ 前缀；
+        ///   2) 出镇藩王（有藩地或旧标记）——旧档里他的队伍 id 是随机的，只有靠身份认；
+        ///   3) 元数据 cmdparty 与队伍 id 相符（读档后前缀可能对不上）。
+        /// 少认一种，藩王或旧档诸将就会显示「兵 0」，军令也发不下去。
+        /// </summary>
         internal static MobileParty PartyOf(Hero h)
         {
             if (h == null) return null;
             MobileParty mp = h.PartyBelongedTo;
             if (mp == null || mp.StringId == null) return null;
-            return mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal) ? mp : null;
+            if (mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal)) return mp;
+
+            bool byFeoff = !string.IsNullOrEmpty(IA.GetMeta(h, IAClan.MetaFief)) ||
+                           IA.HasFlag(h, IAClan.FlagVassal);
+            if (byFeoff) return mp;
+
+            string pid = IA.GetMeta(h, "cmdparty");
+            if (!string.IsNullOrEmpty(pid) && pid == mp.StringId) return mp;
+            return null;
         }
 
         internal static bool Commands(Hero h) { return PartyOf(h) != null; }
+
+        // ------------------------------------------------------------------
+        // 跋扈（藩镇抗命）
+        //
+        // 宋人记节度使跋扈，最重者不在叛，而在「托故不出、不受代、不奉调」。
+        // 故武勋怨望积至八十五以上者，不叛而跋扈：军令不奉、私吞兵源，
+        // 须由朕亲加削藩或厚赏安抚，方复听命。此制不动家族归属，最稳。
+        // ------------------------------------------------------------------
+
+        internal static bool IsRestive(Hero h)
+        {
+            if (h == null) return false;
+            int today = IATick.Today;
+            if (today < 0) return false;
+            return IA.GetInt(h, "rest", 0) > today;
+        }
+
+        internal static int RestDaysLeft(Hero h)
+        {
+            if (h == null) return 0;
+            int left = IA.GetInt(h, "rest", 0) - IATick.Today;
+            return left > 0 ? left : 0;
+        }
+
+        internal static void SetRestive(Hero h, int days)
+        {
+            if (h == null) return;
+            int today = IATick.Today;
+            if (today < 0) return;
+            IA.SetInt(h, "rest", today + (days < 1 ? 1 : days));
+        }
+
+        internal static void ClearRestive(Hero h)
+        {
+            if (h == null) return;
+            if (IA.GetInt(h, "rest", 0) != 0) IA.SetInt(h, "rest", 0);
+        }
 
         /// <summary>
         /// 军府在册诸将：御营命将（ia_cmd_ 前缀）与出镇藩王（有藩地者）一并纳管。
@@ -455,10 +507,14 @@ namespace ImperialAutocracy
                 if (p == null || p.Clan == null) return list;
                 try
                 {
+                    // 只列「身上没有队伍」的人：已在军中的（含出镇藩王、御营亲随）无从再授兵，
+                    // 列出来点了也只会得到一句「已在军中效力」，白占名单。
                     foreach (Hero h in p.Clan.Heroes)
-                        if (IA.IsAliveAndActive(h) && h.Age >= 16f && h != p && !list.Contains(h)) list.Add(h);
+                        if (IA.IsAliveAndActive(h) && h.Age >= 18f && h != p &&
+                            h.PartyBelongedTo == null && !list.Contains(h)) list.Add(h);
                     foreach (Hero h in p.Clan.Companions)
-                        if (IA.IsAliveAndActive(h) && h.Age >= 16f && !list.Contains(h)) list.Add(h);
+                        if (IA.IsAliveAndActive(h) && h.Age >= 18f &&
+                            h.PartyBelongedTo == null && !list.Contains(h)) list.Add(h);
                 }
                 catch { }
                 list.Sort((a, b) =>
@@ -598,9 +654,12 @@ namespace ImperialAutocracy
                 if (p.Gold < cost) { IA.Notify("内库不足 " + cost + " 金，犒赏未行。"); return; }
                 p.ChangeHeroGold(-cost);
                 NudgeMorale(h, 8f);
+                bool wasRestive = IsRestive(h);
+                if (wasRestive) ClearRestive(h);
                 string fac = IAPolitics.FacOf(h);
                 IAPolitics.BumpAnger(fac, -6);
-                IA.Notify("犒赏" + MilName(h) + "钱 " + cost + "，三军踊跃。");
+                IA.Notify("犒赏" + MilName(h) + "钱 " + cost + "，三军踊跃。" +
+                          (wasRestive ? "跋扈之将谢恩听命。" : ""));
                 Log("犒赏：" + MilName(h) + " 费 " + cost + " 金。");
             });
         }
@@ -610,6 +669,11 @@ namespace ImperialAutocracy
             IA.Safe("Mil.CycleTask", () =>
             {
                 if (h == null) return;
+                if (IsRestive(h))
+                {
+                    IA.Notify(MilName(h) + "托故抗命，军令不下。可削其藩，或厚赏安抚。");
+                    return;
+                }
                 int t = (TaskOf(h) + 1) % 5;
                 IA.SetInt(h, "task", t);
                 IA.Notify(MilName(h) + "受令：" + TaskNames[t] + "。");
@@ -637,6 +701,7 @@ namespace ImperialAutocracy
             {
                 MobileParty mp = PartyOf(h);
                 if (mp == null || !mp.IsActive) { IA.Notify("该军不在行伍。"); return; }
+                if (IsRestive(h)) { IA.Notify(MilName(h) + "拥兵自重，奉诏不班。"); return; }
                 Settlement home = NearestOwnFort(mp);
                 if (home == null) { IA.Notify("未有可归之城。"); return; }
                 mp.SetMoveGoToSettlement(home, MobileParty.NavigationType.Default, false);
@@ -670,6 +735,7 @@ namespace ImperialAutocracy
             {
                 MobileParty mp = PartyOf(h);
                 if (mp == null || !mp.IsActive) { IA.Notify("该军不在行伍。"); return; }
+                if (IsRestive(h)) { IA.Notify(MilName(h) + "托言边警，不受更戍之调。"); return; }
                 Settlement cur = null;
                 try { cur = mp.CurrentSettlement; } catch { }
                 Settlement best = null;
@@ -885,12 +951,8 @@ namespace ImperialAutocracy
                 var leaders = Leaders();
                 if (leaders.Count == 0) return;
 
-                int men = 0, czCount = 0;
-                foreach (Hero h in leaders)
-                {
-                    men += Men(h);
-                    if (CzOf(h) != null) czCount++;
-                }
+                int men = 0;
+                foreach (Hero h in leaders) men += Men(h);
 
                 // 军饷：每兵每日二分，参赞每人每日一钱；户部掌钱粮，在任则可省两成
                 int pay = DailyPay();
@@ -970,17 +1032,23 @@ namespace ImperialAutocracy
 
                         if (shortPay) NudgeMorale(h, -3f);
 
-                        // 拥兵自重：兵权太重而怨望深者，托故不受调遣
-                        if (Jie(h) >= 4 && Men(h) >= 600 &&
-                            IAPolitics.Anger(IAPolitics.FacOf(h)) >= 70 &&
-                            IATick.Today % 30 == 0)
+                        // 跋扈：受命而不奉行。私吞兵源、耗损皇权；削藩或犒赏方解。
+                        if (IsRestive(h))
                         {
-                            SetTask(h, 0);
-                            IAPolitics.BumpAuthority(-5);
-                            IAPolitics.BumpAnger(IAPolitics.FacOf(h), 5);
-                            Log("拥兵自重：" + MilName(h) + "托言边警，不受调遣。");
-                            if (IATick.Throttle("mil.selfish", 8f))
-                                IA.Notify(MilName(h) + "拥兵自重，托言边警，不受调遣！");
+                            AddPool(-4);
+                            if (IATick.Today % 5 == 0)
+                            {
+                                IAPolitics.BumpAuthority(-1);
+                                IAPolitics.BumpAnger(IAPolitics.FacOf(h), 1);
+                            }
+                        }
+                        else if (IA.GetInt(h, "rest", 0) != 0)
+                        {
+                            // 期限已满，气亦渐平，自复听调。
+                            ClearRestive(h);
+                            Log("跋扈已解：" + MilName(h) + " 复听调遣。");
+                            if (IATick.Throttle("mil.rest.end", 8f))
+                                IA.Notify(MilName(h) + "跋扈之气渐平，复听朝廷调遣。");
                         }
                     });
                 }
@@ -1036,7 +1104,7 @@ namespace ImperialAutocracy
                        " 兵" + Men(h) + "/" + CapOf(h) +
                        " 气" + Morale(h) +
                        " " + (CzOf(h) != null ? "参" + CzNames[CzRole(h)] + IARanks.Name(CzOf(h)) : "无参") +
-                       " " + TaskShort[TaskOf(h)];
+                       " " + (IsRestive(h) ? "抗命" : TaskShort[TaskOf(h)]);
             }, "");
         }
 
@@ -1080,8 +1148,11 @@ namespace ImperialAutocracy
                 string c = cz == null
                     ? "参赞 未派"
                     : "参" + CzNames[CzRole(h)] + " " + IARanks.Name(cz) +
-                      (CzHarmony(h, cz) > 0 ? "(同心)" : CzHarmony(h, cz) < 0 ? "(异党内耗)" : "");
-                return c + " ｜ 军令 " + TaskNames[TaskOf(h)];
+                      (CzHarmony(h, cz) > 0 ? " 同心" : CzHarmony(h, cz) < 0 ? " 异党内耗" : "");
+                string task = IsRestive(h)
+                    ? "军令不奉 · 尚余 " + RestDaysLeft(h) + " 日"
+                    : "军令 " + TaskNames[TaskOf(h)];
+                return c + " ｜ " + task;
             }, "");
         }
 
@@ -1095,7 +1166,7 @@ namespace ImperialAutocracy
                 Hero h = list[idx];
                 Settlement f = IAClan.FeoffOf(h);
                 return IARanks.Name(h) + " ｜ 镇 " + (f != null ? f.Name.ToString() : "未定") +
-                       " ｜ 兵 " + Men(h) + " ｜ " + TaskShort[TaskOf(h)];
+                       " ｜ 兵 " + Men(h) + " ｜ " + (IsRestive(h) ? "抗命" : TaskShort[TaskOf(h)]);
             }, "");
         }
 
@@ -1105,9 +1176,10 @@ namespace ImperialAutocracy
             return IA.Safe("Mil.FeoffStatus", () =>
             {
                 List<Hero> list = IAClan.FeoffLords();
-                int men = 0;
-                foreach (Hero h in list) men += Men(h);
-                return "藩王 " + list.Count + " 人 ｜ 兵 " + men + " ｜ 皆隶宗籍，听朕调令";
+                int men = 0, rest = 0;
+                foreach (Hero h in list) { men += Men(h); if (IsRestive(h)) rest++; }
+                return "藩王 " + list.Count + " 人 ｜ 兵 " + men +
+                       (rest > 0 ? " ｜ 跋扈 " + rest : "") + " ｜ 皆隶宗籍，听朕调令";
             }, "");
         }
 
@@ -1826,7 +1898,7 @@ namespace ImperialAutocracy
                         if (at >= list.Count) return "";
                         Hero h = list[at];
                         bool ok = CanGrantJie(h, level);
-                        return "［" + IAPick.RelationTag(h, IA.Player) + "］" + IARanks.Name(h) +
+                        return IAPick.RelationTag(h, IA.Player) + "·" + IARanks.Name(h) +
                                " · 今" + JieNames[Jie(h)] + " · 军功 " + IA.GetInt(h, "merit") +
                                (ok ? "" : "（不合）");
                     });

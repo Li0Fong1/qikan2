@@ -367,11 +367,11 @@ namespace ImperialAutocracy
             return IA.Safe("IARanks.Name", () => (h != null && h.Name != null) ? h.Name.ToString() : "（无名）", "（无名）");
         }
 
-        /// <summary>菜单用一行：封号 · 军功。</summary>
+        /// <summary>菜单用一行：封号 · 爵等 · 军功。</summary>
         internal static string Line(Hero h)
         {
             int lv = LevelOf(h);
-            return TitleOf(h) + "（" + Names[lv] + " · 军功 " + IA.GetInt(h, "merit") + "）";
+            return TitleOf(h) + " · " + Names[lv] + " · 军功 " + IA.GetInt(h, "merit");
         }
     }
 }

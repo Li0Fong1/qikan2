@@ -90,6 +90,9 @@ namespace ImperialAutocracy
                 // 会让「家族」界面在原生层直接崩溃，这里提前补齐。
                 IA.Safe("Institution.RepairClans", () => IAClan.RepairAll());
 
+                // 旧档遗留的明文元数据段在百科人物页可见（玩家看到的「乱码」）：一次性转成零宽编码。
+                IA.Safe("Institution.MigrateMeta", () => IA.MigrateLegacyMeta());
+
                 AddEntry(s, "town");
                 AddEntry(s, "castle");
                 AddEntry(s, "village");
@@ -240,7 +243,7 @@ namespace ImperialAutocracy
                     int at = page * IAPick.PageSize + idx;
                     if (at >= list.Count) return "";
                     Hero h = list[at];
-                    return "［" + IAPick.RelationTag(h, IA.Player) + "］" + IARanks.Name(h) +
+                    return IAPick.RelationTag(h, IA.Player) + "·" + IARanks.Name(h) +
                            " · " + IARanks.RankNameOf(h) + " · 才 " + PickScore(h);
                 });
                 s.AddGameMenuOption("ia_inst_pick", optId, " ",

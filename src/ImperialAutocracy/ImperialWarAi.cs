@@ -161,7 +161,9 @@ namespace ImperialAutocracy
             int task = posture;                                                      // 0 自主 / 1 随驾 / 2 镇守
             try
             {
-                if (mp.StringId != null && mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal))
+                // 只要这支队伍确属军府在册（前缀、藩王、cmdparty 三种认法之一），
+                // 就一律按「每军单独一道军令」执行，而不是套用全局姿态。
+                if (IAMil.PartyOf(mp.LeaderHero) == mp)
                     task = IAMil.TaskOf(mp.LeaderHero);                              // 0..4
             }
             catch { }
@@ -169,6 +171,15 @@ namespace ImperialAutocracy
             MobileParty main = MobileParty.MainParty;
             try { mp.Ai.SetDoNotMakeNewDecisions(false); } catch { }
 
+            // 跋扈之将：军令一概不奉，只在自家藩镇附近自守（绝不跟到御驾身边）。
+            if (IAMil.IsRestive(mp.LeaderHero))
+            {
+                if (!force && mp.DefaultBehavior == AiBehavior.DefendSettlement) return true;
+                Settlement own = NearestFort(mp.Position, true);
+                if (own == null) return false;
+                mp.SetMoveDefendSettlement(own, false, MobileParty.NavigationType.Default);
+                return true;
+            }
             if (task == 1)
             {
                 if (main == null || !main.IsActive) return false;

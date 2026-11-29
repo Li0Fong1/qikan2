@@ -1015,14 +1015,14 @@ namespace ImperialAutocracy
             IA.Safe("Pol.OnFiefGranted", () =>
             {
                 if (h == null) return;
-                // 受封之后他已另立门户，不能再算宗室「帝党」：重新按才具归党。
+                // 归宗之后他已是宗籍中人，不再算原来那一党：重新按身份归党（本家 = 帝党）。
                 string sid = h.StringId ?? "";
                 if (sid.Length > 0) FacCache.Remove(sid);
                 IA.SetMeta(h, "fac", "");
                 string f = FacOf(h);
                 if (IsValidFac(f)) { AddMom(f, 5); AddAnger(f, -8); }
                 AddAuthority(1);
-                AddLog("裂土封" + IARanks.Name(h) + "，列土为藩。");
+                AddLog("出镇封" + IARanks.Name(h) + "，仍隶宗籍，兵听调遣。");
                 // 群臣见有地可封，皆生觊觎
                 for (int i = 0; i < 4; i++) if (FacIds[i] != f) AddAnger(FacIds[i], 1);
             });
@@ -1556,14 +1556,14 @@ namespace ImperialAutocracy
             Hero p = P;
             if (p == null) return;
 
-            // 武勋怨望过深 → 藩镇之变（每次至少隔 90 日）
+            // 武勋怨望过深 → 藩镇跋扈（抗命不奉调，每次至少隔 60 日）
             if (Anger("wu") >= 85)
             {
                 int last = IA.GetInt(p, "wu_revolt_day", -999);
-                if (day - last >= 90 && TryWuRevolt())
+                if (day - last >= 60 && TryRestive())
                 {
                     IA.SetInt(p, "wu_revolt_day", day);
-                    AddAnger("wu", -40);
+                    AddAnger("wu", -25);
                 }
             }
 
@@ -1594,30 +1594,35 @@ namespace ImperialAutocracy
             }
         }
 
-        private static bool TryWuRevolt()
+        /// <summary>
+        /// 武勋怨深者跋扈：择一名兵权最重、兵最多的藩王，托故抗命若干日。
+        /// 不叛出宗籍（他不会自立为族），但军令不奉、私吞兵源、耗损皇权；
+        /// 解法则有二：厚赏安抚（犒赏即解），或削藩收兵。
+        /// </summary>
+        private static bool TryRestive()
         {
-            return IA.Safe("Pol.WuRevolt", () =>
+            return IA.Safe("Pol.Restive", () =>
             {
                 Hero p = P;
-                if (p == null || p.Clan == null || p.Clan.Kingdom == null) return false;
-                Clan target = null;
-                float worst = float.MaxValue;
-                foreach (Clan c in p.Clan.Kingdom.Clans)
+                if (p == null) return false;
+                Hero worst = null;
+                int score = -1;
+                foreach (Hero h in IAClan.FeoffLords())
                 {
-                    if (c == null || c == p.Clan || c.Leader == null) continue;
-                    if (!IAClan.IsVassalClan(c)) continue;
-                    Hero l = c.Leader;
-                    if (!IA.IsAliveAndActive(l)) continue;
-                    if (FacOf(l) != "wu") continue;
-                    float rel = 0f;
-                    try { rel = l.GetRelationWithPlayer(); } catch { }
-                    if (rel < worst) { worst = rel; target = c; }
+                    if (FacOf(h) != "wu") continue;
+                    if (IAMil.IsRestive(h)) continue;
+                    int men = IAMil.Men(h);
+                    int s = IAMil.Jie(h) * 200 + men;
+                    if (s > score) { score = s; worst = h; }
                 }
-                if (target == null) return false;
-                ChangeKingdomAction.ApplyByLeaveWithRebellionAgainstKingdom(target, true);
-                AddLog("武勋怨望已深，" + (target.Name != null ? target.Name.ToString() : "边将") + "拥兵作乱，叛出朝廷。");
-                IA.Notify("边将拥兵自重，" + (target.Name != null ? target.Name.ToString() : "藩镇") + "叛出朝廷！");
-                IA.Log("Wu revolt: " + (target.StringId ?? "?"));
+                if (worst == null) return false;
+
+                IAMil.SetRestive(worst, 30);
+                AddAuthority(-5);
+                Hero l = worst;
+                AddLog("藩镇跋扈：" + IARanks.Name(l) + "托言边警，军令不奉。");
+                IA.Notify(IARanks.Name(l) + "拥兵自重，托言边警，军令不奉！可厚赏安抚，或削其藩镇。");
+                IA.Log("Restive: " + (l.StringId ?? "?") + " men=" + IAMil.Men(l) + " jie=" + IAMil.Jie(l));
                 return true;
             }, false);
         }
@@ -1698,25 +1703,22 @@ namespace ImperialAutocracy
             {
                 int members = MembersRaw(fac).Count;
                 int posts = KeyPostsHeld(fac);
-                int fiefs = 0;
-                Hero p = P;
-                if (p != null && p.Clan != null && p.Clan.Kingdom != null)
+                int fiefs = 0, restive = 0;
+                foreach (Hero h in IAClan.FeoffLords())
                 {
-                    foreach (Clan c in p.Clan.Kingdom.Clans)
-                    {
-                        if (c == null || c.Leader == null) continue;
-                        if (FacOf(c.Leader) != fac) continue;
-                        try { fiefs += c.Fiefs != null ? c.Fiefs.Count : 0; } catch { }
-                    }
+                    if (FacOf(h) != fac) continue;
+                    fiefs++;
+                    if (IAMil.IsRestive(h)) restive++;
                 }
-                return "在朝 " + members + " 人 · 据要职 " + posts + " · 封地 " + fiefs;
+                return "在朝 " + members + " 人 · 据要职 " + posts +
+                       " · 出镇 " + fiefs + (restive > 0 ? "（跋扈 " + restive + "）" : "");
             }, "");
         }
 
         internal static string FacMoodLine(string fac)
         {
             int a = Anger(fac);
-            string warn = a >= 80 ? "（怨望已深，恐生变）" : "";
+            string warn = a >= 80 ? " · 怨望已深，恐生变" : "";
             return "怨望 " + a + warn + " ｜ 势头 " + (Mom(fac) >= 0 ? "+" : "") + Mom(fac);
         }
 

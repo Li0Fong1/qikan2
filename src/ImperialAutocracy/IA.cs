@@ -219,9 +219,41 @@ namespace ImperialAutocracy
         internal static void SetMeta(Hero h, string key, string value)
         {
             if (h == null) return;
+            value = value ?? "";
             var meta = MetaRef(h);
-            meta[key] = value ?? "";
+            string old;
+            // 值没变就不要再整段重编码：一次写入要把整串元数据展开成 16 倍长的零宽字符，
+            // 而翻页 / 每日结算会反复写同样的键（pol_day、milpool_page 之类），纯属白烧 CPU。
+            if (meta.TryGetValue(key, out old) && old == value &&
+                RawText(h).IndexOf(Marker, StringComparison.Ordinal) >= 0) return;
+            meta[key] = value;
             WriteMeta(h, meta);
+        }
+
+        /// <summary>
+        /// 旧档里以明文 <c>||IA&lt;&lt;&lt;…&gt;&gt;&gt;</c> 存放的元数据在百科人物页是**看得见**的
+        /// （玩家反馈的「百科里一段 draft_xxx 乱码」就是它）。这里把全图英雄的明文段
+        /// 就地转成零宽编码，只转一次，此后不再产生可见文字。
+        /// </summary>
+        internal static void MigrateLegacyMeta()
+        {
+            Safe("IA.MigrateLegacyMeta", () =>
+            {
+                int n = 0;
+                foreach (Hero h in Hero.AllAliveHeroes)
+                {
+                    if (h == null) continue;
+                    string txt = RawText(h);
+                    if (txt.Length == 0) continue;
+                    if (txt.IndexOf(MarkerLegacy, StringComparison.Ordinal) < 0) continue;
+                    if (txt.IndexOf(Marker, StringComparison.Ordinal) >= 0) continue;
+                    var meta = ReadMeta(h);
+                    if (meta.Count == 0) continue;
+                    WriteMeta(h, meta);
+                    n++;
+                }
+                if (n > 0) Log("IA: migrated " + n + " legacy plaintext meta blocks to hidden encoding");
+            });
         }
 
         /// <summary>

@@ -244,7 +244,7 @@ namespace ImperialAutocracy
                         if (at >= list.Count) return "";
                         Hero h = list[at];
                         bool ok = CanAppoint(h, TargetLevel());
-                        return "［" + IAPick.RelationTag(h, IA.Player) + "］" + IARanks.Name(h) +
+                        return IAPick.RelationTag(h, IA.Player) + "·" + IARanks.Name(h) +
                                " · 今" + NameOf(h) + " · 军功 " + IA.GetInt(h, "merit") + (ok ? "" : "（功不足）");
                     });
                     s.AddGameMenuOption("ia_jz_pick", optId, " ",

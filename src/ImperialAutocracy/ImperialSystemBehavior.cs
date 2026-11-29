@@ -183,7 +183,7 @@ namespace ImperialAutocracy
                         int at = page * IAPick.PageSize + idx;
                         if (at >= list.Count) return "";
                         Hero h = list[at];
-                        return "［" + IAPick.RelationTag(h, IA.Player) + "］任命 " + NameOf(h) + " 为" + OfficeLabel(office) +
+                        return IAPick.RelationTag(h, IA.Player) + "·" + NameOf(h) + " 任" + OfficeLabel(office) +
                                "（能力 " + OfficeScore(h, office) + " · " + ClanLabel(h) + "）" +
                                (ServeReady(h) ? " · 在麾下" : "");
                     });

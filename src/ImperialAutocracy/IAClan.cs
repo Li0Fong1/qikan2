@@ -145,6 +145,19 @@ namespace ImperialAutocracy
             return h != null && p != null && p.Clan != null && h.Clan == p.Clan;
         }
 
+        /// <summary>
+        /// 此人能否归入本家宗籍：本家子弟、在野之人、或只剩一丁可夺宗的小族之长。
+        /// 族中尚有多人的别家领主夺不过来，界面就不该把他列进候选。
+        /// </summary>
+        internal static bool CanJoinFamily(Hero h, Hero p = null)
+        {
+            if (p == null) p = IA.Player;
+            if (h == null || p == null || p.Clan == null) return false;
+            if (h.Clan == p.Clan) return true;
+            if (h.Clan == null || h.IsWanderer) return true;
+            return AdultCount(h.Clan) <= 1;
+        }
+
         internal static Settlement FindSettlement(string sid)
         {
             if (string.IsNullOrEmpty(sid)) return null;
@@ -235,6 +248,14 @@ namespace ImperialAutocracy
                     DetachFromPlayer(h);
                     if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord);
                     h.Clan = p.Clan;
+                    // 他的队伍原来挂在旧藩国名下，旧族即将销毁：务必先改归属，
+                    // 否则读档时这支队会指向一个已不存在的家族（领主 tick 取空族长即崩）。
+                    try
+                    {
+                        MobileParty mp = h.PartyBelongedTo;
+                        if (mp != null && mp.ActualClan != p.Clan) mp.ActualClan = p.Clan;
+                    }
+                    catch (Exception ex) { IA.LogException("IAClan.Absorb.party " + CleanName(h), ex); }
                     if (string.IsNullOrEmpty(IA.GetMeta(h, MetaFief)) && fiefs.Count > 0)
                         IA.SetMeta(h, MetaFief, fiefs[0].StringId);
                     IA.SetFlag(h, FlagVassal, true);
@@ -313,10 +334,24 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.KinEnfeoff.fief", ex); }
 
-            // 3) 记藩：一人一藩，另有旧藩则改镇新地。
+            // 3) 记藩：一人一藩，改镇则先卸旧城总督之任（一人不可遥领两城）。
+            Settlement prev = FeoffOf(h);
+            if (prev != null && prev != s && prev.Town != null)
+            {
+                try
+                {
+                    if (prev.Town.Governor == h) ChangeGovernorAction.RemoveGovernorOf(h);
+                }
+                catch (Exception ex) { IA.LogException("IAClan.KinEnfeoff.oldGovernor", ex); }
+            }
             IA.SetMeta(h, MetaFief, s.StringId);
             IA.SetMeta(h, MetaClan, fam.StringId ?? "");
             IA.SetFlag(h, FlagVassal, true);
+            // 出镇必掌兵：无节者按「假节」起（恩封自带，不另收费），否则统兵上限为 0，
+            // 拨兵、增补、军令全都落不下来。
+            if (IAMil.Jie(h) <= 0) IAMil.SetJie(h, 1);
+            // 新封即解跋扈之态：受封是恩典，不是纵容。
+            IAMil.ClearRestive(h);
             try { if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord); }
             catch { }
 
@@ -344,21 +379,20 @@ namespace ImperialAutocracy
             if (s == null) { reason = "此人本无藩镇"; return false; }
 
             IA.SetMeta(h, MetaFief, "");
+            IA.SetFlag(h, FlagVassal, false);      // 削藩之后不再是藩王，读档自愈不得再给他补兵
+            IA.SetMeta(h, "cmdparty", "");
+            IAMil.ClearRestive(h);
             try
             {
                 if (s.Town != null && s.Town.Governor == h) ChangeGovernorAction.RemoveGovernorOf(h);
             }
             catch (Exception ex) { IA.LogException("IAClan.Recall.governor", ex); }
 
-            // 裁兵四成归军府，余者留作护卫。
+            // 裁兵四成归军府（入兵源池），余者留作护卫。
             try
             {
-                MobileParty mp = h.PartyBelongedTo;
-                if (mp != null && mp.MemberRoster != null)
-                {
-                    int cut = mp.MemberRoster.TotalManCount * 2 / 5;
-                    if (cut > 0) mp.MemberRoster.RemoveNumberOfNonHeroTroopsRandomly(cut);
-                }
+                int cut = IAMil.TrimTroops(h, 40);
+                if (cut > 0) IA.Log("IAClan: recalled " + cut + " troops from " + CleanName(h) + " into the pool");
             }
             catch (Exception ex) { IA.LogException("IAClan.Recall.troops", ex); }
 
@@ -490,6 +524,11 @@ namespace ImperialAutocracy
                 // 已有队伍（旧档）也要带上 ia_cmd_ 语义：靠 cmdparty 元数据让军府纳管。
             }
             catch (Exception ex) { IA.LogException("IAClan.ActualClan", ex); }
+
+            // 家族可维持的部队数有上限（WarPartyLimit 很小），多出来的家族部队会在每日结算
+            // 被引擎裁掉——表现为「封了藩王，读档后他的兵全没了」。标记为任务占用即可豁免。
+            try { party.SetPartyUsedByQuest(true); }
+            catch (Exception ex) { IA.LogException("IAClan.PartyQuest", ex); }
 
             FillTroops(party, c);
 
@@ -624,6 +663,7 @@ namespace ImperialAutocracy
             }
 
             int restored = 0;
+            int lapsed = 0;
             try
             {
                 foreach (Hero h in Hero.AllAliveHeroes)
@@ -631,19 +671,52 @@ namespace ImperialAutocracy
                     if (h == null || h == p) continue;
                     if (h.Clan != p.Clan) continue;
                     bool hasFeoff = !string.IsNullOrEmpty(IA.GetMeta(h, MetaFief));
-                    if (!hasFeoff && !IA.HasFlag(h, FlagVassal)) continue;
+                    bool flagged = IA.HasFlag(h, FlagVassal);
+                    if (!hasFeoff && !flagged) continue;
 
                     try
                     {
+                        if (!hasFeoff)
+                        {
+                            // 只有旧标记、已无藩地（多为削藩后残留）：清标记，不再补兵。
+                            IA.SetFlag(h, FlagVassal, false);
+                            continue;
+                        }
+
                         Settlement f = FeoffOf(h);
-                        if (hasFeoff && f == null) { IA.SetMeta(h, MetaFief, ""); hasFeoff = false; }
-                        if (!hasFeoff && !IA.HasFlag(h, FlagVassal)) continue;
+                        if (f == null || f.OwnerClan != p.Clan)
+                        {
+                            // 藩地已失（被攻取或地名变更）：除其封，人仍留宗籍。
+                            IA.SetMeta(h, MetaFief, "");
+                            IA.SetFlag(h, FlagVassal, false);
+                            lapsed++;
+                            IA.Log("IAClan: feoff of " + CleanName(h) + " lapsed (settlement lost)");
+                            continue;
+                        }
 
                         if (h.PartyBelongedTo == MobileParty.MainParty) DetachFromPlayer(h);
                         if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord);
+                        if (IAMil.Jie(h) <= 0) IAMil.SetJie(h, 1);   // 藩王必有假节，否则统兵上限为 0
                         if (h.PartyBelongedTo == null)
                         {
-                            if (GiveVassalParty(h, p.Clan, f ?? p.HomeSettlement) != null) restored++;
+                            if (GiveVassalParty(h, p.Clan, f) != null) restored++;
+                        }
+                        else
+                        {
+                            // 已有队伍：确保归属本家，并豁免家族编制上限的裁撤。
+                            try
+                            {
+                                MobileParty mp = h.PartyBelongedTo;
+                                if (mp.ActualClan != p.Clan) mp.ActualClan = p.Clan;
+                                mp.SetPartyUsedByQuest(true);
+                            }
+                            catch (Exception ex) { IA.LogException("IAClan.Repair.party " + CleanName(h), ex); }
+                        }
+
+                        if (f.Town != null && f.Town.Governor != h)
+                        {
+                            try { ChangeGovernorAction.Apply(f.Town, h); }
+                            catch (Exception ex) { IA.LogException("IAClan.Repair.governor " + CleanName(h), ex); }
                         }
                     }
                     catch (Exception ex) { IA.LogException("IAClan.RepairLord " + CleanName(h), ex); }
@@ -651,9 +724,10 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.lords", ex); }
 
-            if (absorbed > 0 || fixedClans > 0 || restored > 0)
+            if (absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0)
                 IA.Log("IAClan repair: " + absorbed + " old clans absorbed into family, " +
-                       fixedClans + " clans normalized, " + restored + " feoff lords restored.");
+                       fixedClans + " clans normalized, " + restored + " feoff lords restored, " +
+                       lapsed + " lapsed.");
         }
 
         private static bool RepairOne(Clan c, Hero p)
@@ -754,26 +828,26 @@ namespace ImperialAutocracy
             return null;
         }
 
-        /// <summary>一行体检：几个藩国、几个缺族名/旗帜/族长。</summary>
+        /// <summary>一行体检：几个藩王在镇、几个跋扈、几个无兵、几个缺总督。</summary>
         internal static string StatusLine()
         {
-            int total = 0, badName = 0, badBanner = 0, badLeader = 0, badParty = 0, badBond = 0;
+            int total = 0, restive = 0, noParty = 0, noGov = 0, lost = 0;
             try
             {
-                foreach (Clan c in Clan.All)
+                Hero p = IA.Player;
+                foreach (Hero h in FeoffLords())
                 {
-                    if (!IsVassalClan(c)) continue;
                     total++;
-                    if (c.Name == null || string.IsNullOrEmpty(c.Name.ToString())) badName++;
-                    if (c.Banner == null) badBanner++;
-                    if (c.Leader == null) badLeader++;
-                    if (c.Leader != null && c.Leader.PartyBelongedTo == null) badParty++;
-                    if (c.Leader != null && c.Leader.CompanionOf != null) badBond++;
+                    Settlement f = FeoffOf(h);
+                    if (IAMil.IsRestive(h)) restive++;
+                    if (h.PartyBelongedTo == null) noParty++;
+                    if (f != null && f.Town != null && f.Town.Governor != h) noGov++;
+                    if (f == null || (p != null && f.OwnerClan != p.Clan)) lost++;
                 }
             }
             catch (Exception ex) { IA.LogException("IAClan.StatusLine", ex); }
-            return "藩国 " + total + "（缺名 " + badName + " · 缺旗 " + badBanner +
-                   " · 缺长 " + badLeader + " · 无兵 " + badParty + " · 残伴 " + badBond + "）";
+            return "藩镇 " + total + " 人（跋扈 " + restive + " · 无兵 " + noParty +
+                   " · 未领州事 " + noGov + " · 失地 " + lost + "）";
         }
 
         internal static string SafeId(Hero h)

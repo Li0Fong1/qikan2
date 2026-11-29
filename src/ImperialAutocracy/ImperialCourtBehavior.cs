@@ -674,6 +674,9 @@ namespace ImperialAutocracy
                 if (IA.PlayerKingdom == null || lh.Clan == null || lh.Clan.Kingdom != IA.PlayerKingdom) continue;
                 if (!result.Contains(lh)) result.Add(lh);
             }
+            // 归宗封藩只收「本家」「在野」「独门小族」三种人；族中尚有多人的别家领主夺不过来，
+            // 列出来也只会得到一句「不可夺宗」，不如不列。
+            result.RemoveAll(h => !IAClan.CanJoinFamily(h, p));
             return result;
         }
 
@@ -692,24 +695,11 @@ namespace ImperialAutocracy
             return result;
         }
 
+        /// <summary>此人现镇何处（归宗之后族人共有家业，不能再按「族产」列，只认本人藩地）。</summary>
         private static string FiefNamesOf(Hero h)
         {
-            var names = new List<string>();
-            foreach (Settlement s in FiefsOf(h))
-            {
-                names.Add(s.Name.ToString());
-                if (names.Count >= 3) break;
-            }
-            return string.Join("、", names.ToArray());
-        }
-
-        private static List<Settlement> FiefsOf(Hero h)
-        {
-            var result = new List<Settlement>();
-            if (h == null || h.Clan == null) return result;
-            foreach (Settlement s in h.Clan.Settlements)
-                if (s != null && s.IsFortification) result.Add(s);
-            return result;
+            Settlement f = IAClan.FeoffOf(h);
+            return f != null && f.Name != null ? "镇 " + f.Name.ToString() : "";
         }
 
         private static Hero EnfeoffTarget()

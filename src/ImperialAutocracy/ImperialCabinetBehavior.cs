@@ -197,7 +197,7 @@ namespace ImperialAutocracy
                         int at = page * IAPick.PageSize + idx;
                         if (at >= list.Count) return "";
                         Hero h = list[at];
-                        return "［" + IAPick.RelationTag(h, IA.Player) + "］拜 " + NameOf(h) + " 为" + BuNameOf(PickBu()) +
+                        return IAPick.RelationTag(h, IA.Player) + "·" + NameOf(h) + " 拜" + BuNameOf(PickBu()) +
                                "尚书（才干 " + BuScore(h, PickBu()) + " · " + ClanOf(h) + "）";
                     });
                     s.AddGameMenuOption("ia_six_pick", optId, " ",
