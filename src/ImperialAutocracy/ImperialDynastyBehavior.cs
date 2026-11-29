@@ -372,7 +372,7 @@ namespace ImperialAutocracy
             });
             s.AddGameMenuOption("ia_official_pick", "ia_ofp_scope", " ",
                 IAMenu.Cond(() => true),
-                IAMenu.Act("Of.scope", () =>
+                IAMenu.ActPage("ia_official_pick", "Of.scope", () =>
                 {
                     IAPick.SetScope("postpick", IAPick.NextScope(IAPick.GetScope("postpick")));
                     IAPick.SetPage("postpick", 0);
@@ -420,7 +420,7 @@ namespace ImperialAutocracy
                 if (!ParsePostKey(PickPostKey(), out civil, out rank)) return "";
                 List<Hero> list = OfficialPickList(civil, rank);
                 int page = IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count);
-                return "◀ 上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
             });
             s.AddGameMenuOption("ia_official_pick", "ia_ofp_prev", " ",
                 IAMenu.Cond(() =>
@@ -430,7 +430,7 @@ namespace ImperialAutocracy
                     List<Hero> list = OfficialPickList(civil, rank);
                     return IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count) > 0;
                 }),
-                IAMenu.Act("Of.prev", () =>
+                IAMenu.ActPage("ia_official_pick", "Of.prev", () =>
                 {
                     int rank; bool civil;
                     if (!ParsePostKey(PickPostKey(), out civil, out rank)) return;
@@ -444,7 +444,7 @@ namespace ImperialAutocracy
                 if (!ParsePostKey(PickPostKey(), out civil, out rank)) return "";
                 List<Hero> list = OfficialPickList(civil, rank);
                 int page = IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count);
-                return "下一页 ▶（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
             });
             s.AddGameMenuOption("ia_official_pick", "ia_ofp_next", " ",
                 IAMenu.Cond(() =>
@@ -455,7 +455,7 @@ namespace ImperialAutocracy
                     int page = IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count);
                     return page + 1 < IAPick.PageCount(list.Count);
                 }),
-                IAMenu.Act("Of.next", () =>
+                IAMenu.ActPage("ia_official_pick", "Of.next", () =>
                 {
                     int rank; bool civil;
                     if (!ParsePostKey(PickPostKey(), out civil, out rank)) return;
