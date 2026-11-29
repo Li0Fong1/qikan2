@@ -570,8 +570,7 @@ namespace ImperialAutocracy
             return i >= 0 ? BuNames[i] : "六部";
         }
 
-        private static Hero BuHolder(string key)
-        {
+        private static Hero BuHolder(string key)        {
             Hero p = IA.Player;
             if (p == null) return null;
             string id = IA.GetMeta(p, "bu_" + key);
@@ -579,6 +578,9 @@ namespace ImperialAutocracy
             Hero h = Hero.Find(id);
             return IA.IsAliveAndActive(h) ? h : null;
         }
+
+        /// <summary>供军府等外部系统查询某部尚书是否在任（不改动六部内部逻辑）。</summary>
+        internal static bool HasBu(string key) { return BuHolder(key) != null; }
 
         private static string BuOf(Hero h)
         {

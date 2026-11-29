@@ -142,9 +142,9 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_court", "ia_to_enfeoff", "册封诸侯王／赐予采邑",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("Court.toEnfeoff", () => IAMenu.Open("ia_enfeoff")), false, 5, false, null);
-            s.AddGameMenuOption("ia_court", "ia_to_commander", "任命伙伴独立领兵",
+            s.AddGameMenuOption("ia_court", "ia_to_commander", "军府 · 兵权 · 领兵 · 随军参赞",
                 IAMenu.Cond(() => true),
-                IAMenu.Act("Court.toCommander", () => IAMenu.Open("ia_commander")), false, 6, false, null);
+                IAMenu.Act("Court.toCommander", () => IAMenu.Open("ia_mil")), false, 6, false, null);
             s.AddGameMenuOption("ia_court", "ia_to_harem", "后宫与宗室婚配",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("Court.toHarem", () => IAMenu.Open("ia_harem")), false, 7, false, null);
@@ -901,32 +901,46 @@ namespace ImperialAutocracy
             return result;
         }
 
-        private void CreateCommanderParty(Hero h)
+        internal static MobileParty CreateCommanderParty(Hero h, int troops)
         {
             try
             {
                 Hero p = IA.Player;
                 MobileParty pp = p != null ? p.PartyBelongedTo : null;
-                if (pp == null) { IA.Notify("你需要在大地图上才能授兵。"); return; }
-                if (h == null || !IA.IsAliveAndActive(h)) { IA.Notify("此人不在了。"); return; }
-                if (h.PartyBelongedTo != null) { IA.Notify(NameOf(h) + "已在军中效力。"); return; }
+                if (pp == null) { IA.Notify("你需要在大地图上才能授兵。"); return null; }
+                if (h == null || !IA.IsAliveAndActive(h)) { IA.Notify("此人不在了。"); return null; }
+                if (h.PartyBelongedTo != null) { IA.Notify(NameOf(h) + "已在军中效力。"); return null; }
                 if (p.Clan == null || p.Clan.DefaultPartyTemplate == null)
-                { IA.Notify("家族兵源未就绪，无法组建部队。"); return; }
+                { IA.Notify("家族兵源未就绪，无法组建部队。"); return null; }
                 if (AlreadyCommands(h))
                 {
                     IA.Notify(NameOf(h) + "已领一军，无需再授。");
-                    return;
+                    return null;
                 }
 
                 var init = new LordPartyComponent.InitializationArgs(pp.Position, 1f, p.Clan.HomeSettlement);
                 var component = NewLordComponent(h, init);
-                if (component == null) { IA.Notify("授兵失败：无法组建藩镇部队。"); return; }
+                if (component == null) { IA.Notify("授兵失败：无法组建藩镇部队。"); return null; }
                 MobileParty party = MobileParty.CreateParty("ia_cmd_" + SafeId(h), component);
-                if (party == null) { IA.Notify("授兵失败：无法创建部队。"); return; }
+                if (party == null) { IA.Notify("授兵失败：无法创建部队。"); return null; }
 
                 party.InitializeMobilePartyAtPosition(p.Clan.DefaultPartyTemplate, pp.Position);
-                if (p.Clan.BasicTroop != null)
-                    party.AddElementToMemberRoster(p.Clan.BasicTroop, 30, false);
+                // 兵员构成：七成新募（基础兵），三成锐士（文化精锐兵）。
+                if (troops < 1) troops = 30;
+                int elite = 0;
+                try
+                {
+                    if (p.Clan.Culture != null && p.Clan.Culture.EliteBasicTroop != null) elite = troops * 3 / 10;
+                }
+                catch { elite = 0; }
+                int basic = troops - elite;
+                if (basic > 0 && p.Clan.BasicTroop != null)
+                    party.AddElementToMemberRoster(p.Clan.BasicTroop, basic, false);
+                if (elite > 0)
+                {
+                    try { party.AddElementToMemberRoster(p.Clan.Culture.EliteBasicTroop, elite, false); }
+                    catch (Exception ex) { IA.LogException("Cmd.Elite", ex); }
+                }
 
                 // 关键：标记为「任务占用」。
                 // 玩家家族的 WarPartyLimit 很小，多出来的家族部队会被每日结算自动裁掉，
@@ -944,16 +958,23 @@ namespace ImperialAutocracy
                 IA.SetMeta(h, "cmdparty", party.StringId ?? "");
                 string hid = h.StringId ?? "";
                 if (hid.Length > 0) CmdLock.Add(hid);
-                IA.Notify("授" + NameOf(h) + "兵三十，令其自立一军，即赴前线听用（诸将姿态：" +
-                          ImperialWarAi.PostureLabel(ImperialWarAi.Posture) + "）。");
                 IA.Log("Created commander party for " + NameOf(h) + " id=" + party.StringId +
-                       " active=" + party.IsActive + " clan=" + (party.ActualClan != null ? party.ActualClan.Name.ToString() : "null"));
+                       " troops=" + troops + " active=" + party.IsActive +
+                       " clan=" + (party.ActualClan != null ? party.ActualClan.Name.ToString() : "null"));
+                return party;
             }
             catch (Exception ex)
             {
                 IA.LogException("CreateCommanderParty", ex);
                 IA.Notify("授兵失败：" + ex.GetType().Name + "，详见 mod.log。");
+                return null;
             }
+        }
+
+        /// <summary>旧接口：默认拨兵三十（保留给内部调用）。</summary>
+        private void CreateCommanderParty(Hero h)
+        {
+            CreateCommanderParty(h, 30);
         }
 
         /// <summary>

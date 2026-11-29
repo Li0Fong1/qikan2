@@ -9,14 +9,15 @@ namespace ImperialAutocracy
     /// <summary>
     /// 宋代爵制。
     ///
-    /// 宋承唐制而更细，爵分十二等；落到本 Mod 取其中用得上的八等（另加「白身」）：
-    ///   开国男 → 开国子 → 开国伯 → 开国侯 → 开国公 → 郡公 → 郡王 → 亲王
-    /// 前三等（男、子、伯）为「开国爵」，食邑三百至七百户；侯以上渐重；
-    /// 国公、郡公、郡王、亲王为高等爵，非军功极著者不封。
+    /// 宋承唐制而更细，爵分十二等（王、嗣王、郡王、国公、郡公、县公、侯、伯、子、男）；
+    /// 落到本 Mod 取其中用得上的八等（另加「白身」），次序一依宋制：
+    ///   开国男 → 开国子 → 开国伯 → 开国侯 → 开国县公 → 开国郡公 → 开国国公 → 亲王
+    /// 宋制异姓生前封王极罕（童贯以收复燕山之功封广阳郡王，为北宋唯一显例），
+    /// 故异姓功臣止于国公；亲王唯宗室近属与朕之亲子得之。
     ///
     /// 三条实际待遇：
     ///   1) 食俸：每日由国库支给（亲王 600 金/日，开国男 10 金/日）；
-    ///   2) 开府：开国侯以上可任郡守，开国公以上可入三省六部，郡王可开府建牙；
+    ///   2) 开府：开国侯以上可任郡守，国公以上可入三省六部，亲王可开府建牙；
     ///   3) 世袭：本人身故后由最年长子女降一等承袭，无子女则爵除。
     ///
     /// 爵位存于角色百科元数据 <c>nrank</c>；<c>nrv</c> 记录爵制版本，用于旧档折算。
@@ -27,14 +28,18 @@ namespace ImperialAutocracy
         internal const string MetaSeal = "seal";       // 封号（开封 / 陈留 …）
         internal const string MetaVer = "nrv";         // 爵制版本
 
-        /// <summary>0=白身，1..8 = 开国男…亲王。</summary>
+        /// <summary>
+        /// 0=白身，1..8 依宋制爵等：男 → 子 → 伯 → 侯 → 县公 → 郡公 → 国公 → 亲王。
+        /// 宋爵十二级（王、嗣王、郡王、国公、郡公、县公、侯、伯、子、男），异姓生前封王极罕，
+        /// 故异姓文武功臣止于国公，唯宗室与朕之亲子得封亲王。
+        /// </summary>
         internal static readonly string[] Names =
         {
-            "白身", "开国男", "开国子", "开国伯", "开国侯", "开国公", "郡公", "郡王", "亲王",
+            "白身", "开国男", "开国子", "开国伯", "开国侯", "开国县公", "开国郡公", "开国国公", "亲王",
         };
 
-        /// <summary>封号后缀，用于拼「开封开国男」「开封国公」「开封郡王」。</summary>
-        internal static readonly string[] Suffix = { "", "男", "子", "伯", "侯", "公", "公", "王", "王" };
+        /// <summary>封号后缀，用于拼「开封开国男」「开封县公」「开封亲王」。</summary>
+        internal static readonly string[] Suffix = { "", "男", "子", "伯", "侯", "公", "公", "公", "王" };
 
         /// <summary>晋爵所需军功。军功由军职按日累积（见 IAJunZhi），战功另有加成。</summary>
         internal static readonly int[] Thresholds = { 0, 60, 180, 420, 900, 1600, 2600, 4000, 6000 };
@@ -87,8 +92,8 @@ namespace ImperialAutocracy
                 else if (old == 5) mapped = 1;   // 关内侯 → 开国男
                 else if (old == 6) mapped = 2;   // 亭侯   → 开国子
                 else if (old == 7) mapped = 3;   // 县侯   → 开国伯
-                else if (old == 8) mapped = 5;   // 郡王   → 开国公
-                else mapped = 7;                 // 亲王   → 郡王
+                else if (old == 8) mapped = 7;   // 郡王   → 开国国公
+                else mapped = 8;                 // 亲王   → 亲王
                 IA.SetInt(h, MetaLevel, mapped);
                 IA.SetMeta(h, MetaVer, "2");
                 return mapped;
@@ -135,7 +140,7 @@ namespace ImperialAutocracy
             return NameOfLevel(LevelOf(h));
         }
 
-        /// <summary>封号：有封地用封地首二字（开封开国男 / 开封郡王），无封地用姓氏。</summary>
+        /// <summary>封号：有封地用封地首二字（开封开国男 / 开封国公），无封地用姓氏。</summary>
         internal static string TitleOf(Hero h)
         {
             return IA.Safe("IARanks.TitleOf", () =>
@@ -147,9 +152,9 @@ namespace ImperialAutocracy
                 if (string.IsNullOrEmpty(seal)) return Names[lv];
 
                 if (lv <= 4) return seal + "开国" + Suffix[lv];        // 开封开国男
-                if (lv == 5) return seal + "国公";                     // 开封国公
+                if (lv == 5) return seal + "县公";                     // 开封县公
                 if (lv == 6) return seal + "郡公";                     // 开封郡公
-                if (lv == 7) return seal + "郡王";                     // 开封郡王
+                if (lv == 7) return seal + "国公";                     // 开封国公
                 return seal + "亲王";                                  // 开封亲王
             }, "白身");
         }

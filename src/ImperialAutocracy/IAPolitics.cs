@@ -120,6 +120,19 @@ namespace ImperialAutocracy
             IA.SetInt(p, "hw", v < 0 ? 0 : (v > 100 ? 100 : v));
         }
 
+        // 供军府、兵权等外部系统调用（内部接口保持 private，避免误用）。
+        internal static void BumpAuthority(int d) { AddAuthority(d); }
+
+        internal static void BumpAnger(string fac, int d)
+        {
+            if (IsValidFac(fac)) AddAnger(fac, d);
+        }
+
+        internal static void BumpMom(string fac, int d)
+        {
+            if (IsValidFac(fac)) AddMom(fac, d);
+        }
+
         internal static int Mom(string fac)
         {
             Hero p = P;

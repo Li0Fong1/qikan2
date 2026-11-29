@@ -140,7 +140,12 @@ namespace ImperialAutocracy
             }, 0);
         }
 
-        /// <summary>为单支队伍决定行为；返回是否下发/维持了指令。</summary>
+        /// <summary>
+        /// 为单支队伍决定行为；返回是否下发/维持了指令。
+        ///
+        /// 军令来源有两层：御营直领诸军（ia_cmd_）走**每军单独一道军令**
+        /// （IAMil.TaskOf：自主/随驾/镇守/进讨/追歼）；其余本国领主仍用旧的全局姿态。
+        /// </summary>
         private static bool Assign(MobileParty mp, int posture, bool force)
         {
             if (mp == null || !mp.IsActive || mp.LeaderHero == null) return false;
@@ -148,10 +153,18 @@ namespace ImperialAutocracy
             if (mp.BesiegedSettlement != null) return false;                         // 正在围城，不打断
             if (mp.Army != null && mp.Army.LeaderParty != mp) return false;          // 军团成员由军团统一行动
 
+            int task = posture;                                                      // 0 自主 / 1 随驾 / 2 镇守
+            try
+            {
+                if (mp.StringId != null && mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal))
+                    task = IAMil.TaskOf(mp.LeaderHero);                              // 0..4
+            }
+            catch { }
+
             MobileParty main = MobileParty.MainParty;
             try { mp.Ai.SetDoNotMakeNewDecisions(false); } catch { }
 
-            if (posture == PostureEscort)
+            if (task == 1)
             {
                 if (main == null || !main.IsActive) return false;
                 // 随驾也要打仗：身边有敌军就直接扑上去，否则再回到护卫队形。
@@ -167,7 +180,7 @@ namespace ImperialAutocracy
                 return true;
             }
 
-            if (posture == PostureGarrison)
+            if (task == 2)
             {
                 if (!force && mp.DefaultBehavior == AiBehavior.DefendSettlement) return true;
                 Settlement fort = NearestFort(mp.Position, true);
@@ -176,22 +189,43 @@ namespace ImperialAutocracy
                 return true;
             }
 
-            // 自主征战：若它已经有正经作战目标（进军/围攻/追击），不要每小时打断。
-            if (!force && !IsFollowingOrIdle(mp, main)) return false;
-
-            // 优先：玩家正在打的敌人 / 离自己最近的敌军
-            MobileParty foe = NearestEnemyParty(mp.Position, main);
-            if (foe != null)
+            // 进讨敌城：专攻最近敌国城塞，不追野队。
+            if (task == 3)
             {
+                if (!force && mp.BesiegedSettlement != null) return true;
+                Settlement foeFort = NearestFort(mp.Position, false);
+                if (foeFort == null) return false;
+                if (!force && mp.DefaultBehavior == AiBehavior.BesiegeSettlement) return true;
+                mp.SetMoveBesiegeSettlement(foeFort, MobileParty.NavigationType.Default);
+                return true;
+            }
+
+            // 追歼近敌：只咬最近的敌军，不攻城。
+            if (task == 4)
+            {
+                MobileParty foe = NearestEnemyParty(mp.Position, main);
+                if (foe == null) return false;
+                if (!force && mp.TargetParty == foe) return true;
                 mp.SetMoveEngageParty(foe, MobileParty.NavigationType.Default);
                 return true;
             }
 
-            // 其次：最近的敌国城塞，围而攻之
-            Settlement foeFort = NearestFort(mp.Position, false);
-            if (foeFort != null)
+            // 自主征战：若它已经有正经作战目标（进军/围攻/追击），不要每小时打断。
+            if (!force && !IsFollowingOrIdle(mp, main)) return false;
+
+            // 优先：玩家正在打的敌人 / 离自己最近的敌军
+            MobileParty target = NearestEnemyParty(mp.Position, main);
+            if (target != null)
             {
-                mp.SetMoveBesiegeSettlement(foeFort, MobileParty.NavigationType.Default);
+                mp.SetMoveEngageParty(target, MobileParty.NavigationType.Default);
+                return true;
+            }
+
+            // 其次：最近的敌国城塞，围而攻之
+            Settlement fort2 = NearestFort(mp.Position, false);
+            if (fort2 != null)
+            {
+                mp.SetMoveBesiegeSettlement(fort2, MobileParty.NavigationType.Default);
                 return true;
             }
 
