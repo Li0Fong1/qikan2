@@ -173,10 +173,8 @@ namespace ImperialAutocracy
                     string fiefs = FiefNamesOf(h);
                     int cut = fiefs.IndexOf('、');
                     if (cut > 0) fiefs = fiefs.Substring(0, cut) + "…";
-                    string rec = IAPolitics.RecommendationTag(h);
-                    return "赐封 " + NameOf(h) + "（" + RelationLabel(h) + "）" +
-                           (rec.Length > 0 ? " · " + rec : "") +
-                           (fiefs.Length > 0 ? " · " + fiefs : " · 尚无封地");
+                    return "赐封 " + NameOf(h) + " ｜ " + RelationLabel(h) +
+                           " ｜ " + (fiefs.Length > 0 ? fiefs : "无封地");
                 });
                 s.AddGameMenuOption("ia_enfeoff", optId, " ",
                     IAMenu.Cond(() =>
@@ -256,8 +254,8 @@ namespace ImperialAutocracy
                     if (idx >= list.Count || h == null) return "";
                     Hero p0 = IA.Player;
                     string extra = p0 != null && list[idx].OwnerClan != p0.Clan
-                        ? "（夺自" + ClanNameOf(list[idx].OwnerClan) + "）" : "";
-                    return "封「" + list[idx].Name + "」予 " + NameOf(h) + extra + "，建国立藩";
+                        ? " · 收归本家" : "";
+                    return "命 " + NameOf(h) + " 出镇 " + list[idx].Name + extra;
                 });
                 s.AddGameMenuOption("ia_enfeoff_fief", optId, " ",
                     IAMenu.Cond(() => idx < GrantableFiefs().Count && EnfeoffTarget() != null),
@@ -803,37 +801,26 @@ namespace ImperialAutocracy
                 if (h.Age < 18f)
                 {
                     if (IATick.Throttle("grant.minor", 2.5f))
-                        IA.Notify("未成年不可裂土封王：" + NameOf(h) + " 年方 " + (int)h.Age + "。");
+                        IA.Notify("未成年不可出镇：" + NameOf(h) + " 年方 " + (int)h.Age + "。");
                     return;
                 }
-                if (h.IsClanLeader && p != null && h.Clan == p.Clan)
-                { IA.Notify("族长不可外封，请另择人选。"); return; }
-                // 建藩走 IAClan：族名/文化/旗帜/首府/等级、解伙伴身份、改 Occupation、
-                // 退出玩家名册、配属自己的部队，一步都不能少（见 IAClan 类注释）。
-                Clan clan = h.Clan;
-                bool isVassal = IA.HasFlag(h, IAClan.FlagVassal) &&
-                                IAClan.IsVassalClan(clan) && clan != p.Clan;
-                if (!isVassal)
+                if (h == p) { IA.Notify("朕躬不必自封。"); return; }
+
+                // 新制：不另立家族。受封者归入本家宗籍，封地仍归本家，只由他出镇听调。
+                Settlement oldFeoff = IAClan.FeoffOf(h);
+                string reason;
+                if (!IAClan.KinEnfeoff(h, s, out reason))
                 {
-                    clan = IAClan.CreateLordClan(h, s, IAClan.DefaultClanName(h));
-                    if (clan == null)
-                    {
-                        IA.Notify("建藩失败：无法创建家族，详见 mod.log。");
-                        return;
-                    }
-                    IAClan.GiveVassalParty(h, clan, s);
-                }
-                else
-                {
-                    // 已有藩国：只是再添一块封地，顺手确保他手里有兵。
-                    try { ChangeOwnerOfSettlementAction.ApplyByGift(s, h); }
-                    catch (Exception ex) { IA.LogException("GrantFiefTo.regift", ex); }
-                    IAClan.GiveVassalParty(h, clan, IAClan.FirstFief(clan) ?? s);
+                    IA.Notify("未封：" + reason + "。");
+                    return;
                 }
 
                 IA.SetMeta(p, "enfeoffhero", "");
-                IA.Notify("朕赐" + NameOf(h) + "以" + s.Name + "，列土为藩，永为藩屏。");
-                IA.Log("Granted " + s.Name + " to " + NameOf(h));
+                if (oldFeoff != null && oldFeoff != s)
+                    IA.Notify("改镇：" + NameOf(h) + "自" + oldFeoff.Name + "移镇" + s.Name + "，仍隶宗籍，听朕调令。");
+                else
+                    IA.Notify("命" + NameOf(h) + "出镇" + s.Name + "，仍隶宗籍，兵听调遣。");
+                IA.Log("Enfeoffed (kin) " + NameOf(h) + " -> " + s.Name);
                 IAPolitics.OnFiefGranted(h);
             }
             catch (Exception ex)
@@ -1495,9 +1482,10 @@ namespace ImperialAutocracy
             Hero p = IA.Player;
             if (p == null) return "将领";
             if (h.Father == p || h.Mother == p) return "皇嗣";
+            if (p.Clan != null && h.Clan == p.Clan) return "宗室";
             if (h.PartyBelongedTo != null && h.PartyBelongedTo.LeaderHero == h) return "军中将领";
             if (h.IsPlayerCompanion) return "心腹伙伴";
-            return "本国贵族";
+            return "外臣";
         }
 
         private static string SafeId(Hero h)

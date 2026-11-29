@@ -11,8 +11,6 @@ namespace ImperialAutocracy
     /// <summary>公共工具：日志、提示、以及利用可存档字段保存 Mod 元数据。</summary>
     internal static class IA
     {
-        private const string Marker = "||IA<<<";
-        private const string MarkerEnd = ">>>";
 
         internal static string LogPath
         {
@@ -76,23 +74,123 @@ namespace ImperialAutocracy
             catch { return ""; }
         }
 
-        internal static Dictionary<string, string> ReadMeta(Hero h)
+        // ------------------------------------------------------------------
+        // 元数据编解码
+        //
+        // Mod 的状态存在 Hero.EncyclopediaText 里（这是唯一随存档自动序列化的自由文本），
+        // 但百科人物页会原样显示这段文字——旧版直接把 key=value 明文写进去，
+        // 玩家在百科里会看到一大段 draft_xxx:24;post_xxx=... 的乱码。
+        //
+        // 现在把整段编成「零宽字符」：Bit0/Bit1 用 U+200B / U+200C 表示，
+        // 定界符里夹一个 U+FEFF，既不可见、又不会与编码串本身撞车。
+        // 旧档的明文段仍可读（ReadMeta 兼容），下次写入时自动转成不可见格式。
+        // ------------------------------------------------------------------
+
+        private const char Bit0 = '\u200B';
+        private const char Bit1 = '\u200C';
+        private const string Marker = "\u200B\u200C\u200B\u200C\uFEFF";
+        private const string MarkerEnd = "\uFEFF\u200C\u200B\u200C\u200B";
+        private const string MarkerLegacy = "||IA<<<";
+        private const string MarkerEndLegacy = ">>>";
+
+        private static readonly Dictionary<string, Dictionary<string, string>> MetaCache =
+            new Dictionary<string, Dictionary<string, string>>();
+
+        /// <summary>换档／回滚后必须清空，否则会读到上个存档的元数据。</summary>
+        internal static void ClearMetaCache() { MetaCache.Clear(); }
+
+        private static string KeyOf(Hero h)
+        {
+            try { return h != null ? (h.StringId ?? "") : ""; }
+            catch { return ""; }
+        }
+
+        private static string Hide(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder(s.Length * 16);
+            foreach (char c in s)
+                for (int i = 15; i >= 0; i--)
+                    sb.Append(((c >> i) & 1) == 0 ? Bit0 : Bit1);
+            return sb.ToString();
+        }
+
+        private static string Show(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder(s.Length / 16 + 1);
+            int bit = 0, val = 0;
+            foreach (char c in s)
+            {
+                if (c == Bit0) { val <<= 1; bit++; }
+                else if (c == Bit1) { val = (val << 1) | 1; bit++; }
+                else if (c == '\r' || c == '\n' || c == '\uFEFF') continue;
+                else return "";
+                if (bit == 16) { sb.Append((char)val); bit = 0; val = 0; }
+            }
+            return bit == 0 ? sb.ToString() : "";
+        }
+
+        private static string Strip(string txt, string marker, string markerEnd)
+        {
+            if (string.IsNullOrEmpty(txt)) return "";
+            int i = txt.IndexOf(marker, StringComparison.Ordinal);
+            if (i < 0) return txt;
+            int start = i + marker.Length;
+            int j = txt.IndexOf(markerEnd, start, StringComparison.Ordinal);
+            if (j < 0) return txt.Substring(0, i);
+            return txt.Substring(0, i) + txt.Substring(j + markerEnd.Length);
+        }
+
+        /// <summary>取缓存里的字典本体（内部用）。未命中则解码一次。</summary>
+        private static Dictionary<string, string> MetaRef(Hero h)
         {
             var result = new Dictionary<string, string>();
+            if (h == null) return result;
+
+            string key = KeyOf(h);
+            Dictionary<string, string> cached;
+            if (key.Length > 0 && MetaCache.TryGetValue(key, out cached)) return cached;
+
             string txt = RawText(h);
+            string body = null;
+
             int i = txt.IndexOf(Marker, StringComparison.Ordinal);
-            if (i < 0) return result;
-            int start = i + Marker.Length;
-            int j = txt.IndexOf(MarkerEnd, start, StringComparison.Ordinal);
-            if (j < 0) return result;
-            string body = txt.Substring(start, j - start);
-            foreach (string part in body.Split(';'))
+            if (i >= 0)
             {
-                int eq = part.IndexOf('=');
-                if (eq <= 0) continue;
-                result[part.Substring(0, eq)] = part.Substring(eq + 1);
+                int start = i + Marker.Length;
+                int j = txt.IndexOf(MarkerEnd, start, StringComparison.Ordinal);
+                if (j >= 0) body = Show(txt.Substring(start, j - start));
             }
+            if (string.IsNullOrEmpty(body))
+            {
+                // 旧档：明文 key=value;key=value
+                int li = txt.IndexOf(MarkerLegacy, StringComparison.Ordinal);
+                if (li >= 0)
+                {
+                    int start = li + MarkerLegacy.Length;
+                    int j = txt.IndexOf(MarkerEndLegacy, start, StringComparison.Ordinal);
+                    if (j >= 0) body = txt.Substring(start, j - start);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(body))
+            {
+                foreach (string part in body.Split(';'))
+                {
+                    int eq = part.IndexOf('=');
+                    if (eq <= 0) continue;
+                    result[part.Substring(0, eq)] = part.Substring(eq + 1);
+                }
+            }
+
+            if (key.Length > 0) MetaCache[key] = result;
             return result;
+        }
+
+        internal static Dictionary<string, string> ReadMeta(Hero h)
+        {
+            return new Dictionary<string, string>(MetaRef(h));
         }
 
         internal static void WriteMeta(Hero h, Dictionary<string, string> meta)
@@ -101,15 +199,13 @@ namespace ImperialAutocracy
             try
             {
                 string txt = RawText(h);
-                int i = txt.IndexOf(Marker, StringComparison.Ordinal);
-                if (i >= 0)
-                {
-                    int start = i + Marker.Length;
-                    int j = txt.IndexOf(MarkerEnd, start, StringComparison.Ordinal);
-                    if (j >= 0) txt = txt.Substring(0, i) + txt.Substring(j + MarkerEnd.Length);
-                }
+                txt = Strip(txt, Marker, MarkerEnd);
+                txt = Strip(txt, MarkerLegacy, MarkerEndLegacy);
                 string body = string.Join(";", meta.Select(kv => kv.Key + "=" + kv.Value));
-                h.EncyclopediaText = new TextObject(txt + Marker + body + MarkerEnd);
+                h.EncyclopediaText = new TextObject(txt + Marker + Hide(body) + MarkerEnd);
+
+                string key = KeyOf(h);
+                if (key.Length > 0) MetaCache[key] = new Dictionary<string, string>(meta);
             }
             catch (Exception ex) { LogException("WriteMeta", ex); }
         }
@@ -117,12 +213,13 @@ namespace ImperialAutocracy
         internal static string GetMeta(Hero h, string key)
         {
             string v;
-            return ReadMeta(h).TryGetValue(key, out v) ? v : null;
+            return MetaRef(h).TryGetValue(key, out v) ? v : null;
         }
 
         internal static void SetMeta(Hero h, string key, string value)
         {
-            var meta = ReadMeta(h);
+            if (h == null) return;
+            var meta = MetaRef(h);
             meta[key] = value ?? "";
             WriteMeta(h, meta);
         }

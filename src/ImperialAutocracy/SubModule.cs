@@ -41,6 +41,8 @@ namespace ImperialAutocracy
                 ImperialCourtBehavior.ResetSessionLocks();
                 // 上一个战役的人选缓存里存着旧 Campaign 的 Hero/Settlement，必须清掉。
                 IAPick.Invalidate();
+                // 元数据缓存按 Hero.StringId 索引，换档后必须清空，否则读到上个存档的状态。
+                IA.ClearMetaCache();
                 IAInstitutionBehavior.InvalidateJx();
 
                 starter.AddBehavior(new ImperialCourtBehavior());

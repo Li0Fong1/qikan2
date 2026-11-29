@@ -200,7 +200,10 @@ namespace ImperialAutocracy
 
         internal static bool Commands(Hero h) { return PartyOf(h) != null; }
 
-        /// <summary>御营直领诸军的主将（按军号排序，界面稳定）。</summary>
+        /// <summary>
+        /// 军府在册诸将：御营命将（ia_cmd_ 前缀）与出镇藩王（有藩地者）一并纳管。
+        /// 藩王虽在本家宗籍，其兵仍归朝廷调遣，故必须出现在军府名册里。
+        /// </summary>
         internal static List<Hero> Leaders()
         {
             var list = new List<Hero>();
@@ -208,10 +211,14 @@ namespace ImperialAutocracy
             {
                 foreach (MobileParty mp in MobileParty.All)
                 {
-                    if (mp == null || mp.StringId == null || mp.LeaderHero == null) continue;
-                    if (!mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal)) continue;
+                    if (mp == null || mp.StringId == null) continue;
                     Hero h = mp.LeaderHero;
-                    if (!IA.IsAliveAndActive(h)) continue;
+                    if (h == null || !IA.IsAliveAndActive(h)) continue;
+
+                    bool byPrefix = mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal);
+                    bool byFeoff = !string.IsNullOrEmpty(IA.GetMeta(h, IAClan.MetaFief)) ||
+                                   IA.HasFlag(h, IAClan.FlagVassal);
+                    if (!byPrefix && !byFeoff) continue;
                     if (!list.Contains(h)) list.Add(h);
                 }
                 list.Sort((a, b) =>
@@ -1038,8 +1045,10 @@ namespace ImperialAutocracy
             if (h == null) return "未择军";
             return IA.Safe("Mil.Detail", () =>
             {
+                Settlement feoff = IAClan.FeoffOf(h);
                 return MilName(h) + " ｜ " + IARanks.Name(h) + " " + IAJunZhi.NameOf(h) +
-                       " · 兵权" + JieNames[Jie(h)];
+                       " · 兵权" + JieNames[Jie(h)] +
+                       (feoff != null ? " ｜ 镇 " + feoff.Name : "");
             }, "");
         }
 
@@ -1073,6 +1082,32 @@ namespace ImperialAutocracy
                     : "参" + CzNames[CzRole(h)] + " " + IARanks.Name(cz) +
                       (CzHarmony(h, cz) > 0 ? "(同心)" : CzHarmony(h, cz) < 0 ? "(异党内耗)" : "");
                 return c + " ｜ 军令 " + TaskNames[TaskOf(h)];
+            }, "");
+        }
+
+        /// <summary>藩镇名册的一行：爵 + 名 + 镇所 + 兵 + 军令。</summary>
+        internal static string FeoffLine(int idx)
+        {
+            return IA.Safe("Mil.FeoffLine", () =>
+            {
+                List<Hero> list = IAClan.FeoffLords();
+                if (idx < 0 || idx >= list.Count) return "";
+                Hero h = list[idx];
+                Settlement f = IAClan.FeoffOf(h);
+                return IARanks.Name(h) + " ｜ 镇 " + (f != null ? f.Name.ToString() : "未定") +
+                       " ｜ 兵 " + Men(h) + " ｜ " + TaskShort[TaskOf(h)];
+            }, "");
+        }
+
+        /// <summary>藩镇总览一行。</summary>
+        internal static string FeoffStatus()
+        {
+            return IA.Safe("Mil.FeoffStatus", () =>
+            {
+                List<Hero> list = IAClan.FeoffLords();
+                int men = 0;
+                foreach (Hero h in list) men += Men(h);
+                return "藩王 " + list.Count + " 人 ｜ 兵 " + men + " ｜ 皆隶宗籍，听朕调令";
             }, "");
         }
 
@@ -1412,7 +1447,7 @@ namespace ImperialAutocracy
                         IAPick.SetPage(PageKey, IAPick.ClampPage(IAPick.GetPage(PageKey), total) + 1);
                     }), false, 10, false, null);
 
-                s.AddGameMenuOption("ia_mil", "ia_mil_raise", "授兵立军（择人 · 拨兵源）",
+                s.AddGameMenuOption("ia_mil", "ia_mil_raise", "授兵立军 · 择人拨兵",
                     IAMenu.Cond(() => IA.Player != null && IA.PlayerKingdom != null),
                     IAMenu.Act("mil.toRaise", () =>
                     {
@@ -1429,7 +1464,7 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toJz", () => IAMenu.Open("ia_jz")), false, 23, false, null);
 
-                s.AddGameMenuOption("ia_mil", "ia_mil_cz", "随军参赞 · 参军/监军/司马/都监",
+                s.AddGameMenuOption("ia_mil", "ia_mil_cz", "随军参赞 · 参军 监军 司马 都监",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toCz", () => IAMenu.Open("ia_mil_cz")), false, 24, false, null);
 
@@ -1441,17 +1476,98 @@ namespace ImperialAutocracy
                 s.AddGameMenuOption("ia_mil", "ia_mil_note", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("mil.note.noop", () => { }), false, 19, false, null);
 
-                s.AddGameMenuOption("ia_mil", "ia_mil_post", "枢密院 · 三衙（调兵与统兵分权）",
+                s.AddGameMenuOption("ia_mil", "ia_mil_fief", "藩镇 · 藩王听调 仍隶宗籍",
+                    IAMenu.Cond(() => true),
+                    IAMenu.Act("mil.toFief", () =>
+                    {
+                        IAPick.SetPage("milfief", 0);
+                        IAMenu.Open("ia_mil_fief");
+                    }), false, 28, false, null);
+
+                s.AddGameMenuOption("ia_mil", "ia_mil_post", "枢密院 三衙 · 调兵统兵分权",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toPost", () => { SetPostTarget(PostShumi); IAMenu.Open("ia_mil_post"); }), false, 27, false, null);
 
-                s.AddGameMenuOption("ia_mil", "ia_mil_old", "诸将姿态（旧制）",
+                s.AddGameMenuOption("ia_mil", "ia_mil_old", "诸将姿态 · 旧制",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toOld", () => IAMenu.Open("ia_commander")), false, 26, false, null);
 
                 s.AddGameMenuOption("ia_mil", "ia_mil_leave", "返回王庭",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.leave", () => IAMenu.Open("ia_court")), false, 99, false, null);
+
+                // ---------------- 藩镇名册 ----------------
+                s.AddGameMenu("ia_mil_fief", "军府 · 藩镇",
+                    a => IAMenu.RefreshMenu("ia_mil_fief"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+
+                IAMenu.Text("ia_mf_status", () => FeoffStatus());
+                s.AddGameMenuOption("ia_mil_fief", "ia_mf_status", " ",
+                    IAMenu.Cond(() => true), IAMenu.Act("mil.fief.noop", () => { }), false, 0, false, null);
+
+                for (int i = 0; i < IAPick.PageSize; i++)
+                {
+                    int idx = i;
+                    string optId = "ia_mf_a" + i;
+                    IAMenu.Text(optId, () =>
+                    {
+                        int page = IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count);
+                        return FeoffLine(page * IAPick.PageSize + idx);
+                    });
+                    s.AddGameMenuOption("ia_mil_fief", optId, " ",
+                        IAMenu.Cond(() =>
+                        {
+                            int page = IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count);
+                            return page * IAPick.PageSize + idx < IAClan.FeoffLords().Count;
+                        }),
+                        IAMenu.Act("mil.fief.open:" + i, () =>
+                        {
+                            List<Hero> list = IAClan.FeoffLords();
+                            int page = IAPick.ClampPage(IAPick.GetPage("milfief"), list.Count);
+                            int at = page * IAPick.PageSize + idx;
+                            if (at < list.Count) { Select(list[at]); IAMenu.Open("ia_mil_one"); }
+                        }), false, 1 + i, false, null);
+                }
+
+                IAMenu.Text("ia_mf_empty", () => IAClan.FeoffLords().Count == 0
+                    ? "尚无藩王。册封后其仍隶宗籍，兵听朝廷调遣。"
+                    : "");
+                s.AddGameMenuOption("ia_mil_fief", "ia_mf_empty", " ",
+                    IAMenu.Cond(() => IAClan.FeoffLords().Count == 0),
+                    IAMenu.Act("mil.fief.noop2", () => { }), false, 20, false, null);
+
+                IAMenu.Text("ia_mf_prev", () =>
+                {
+                    int page = IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count);
+                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(IAClan.FeoffLords().Count) + "）";
+                });
+                s.AddGameMenuOption("ia_mil_fief", "ia_mf_prev", " ",
+                    IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count) > 0),
+                    IAMenu.ActPage("ia_mil_fief", "mil.fief.prev", () =>
+                    {
+                        int total = IAClan.FeoffLords().Count;
+                        IAPick.SetPage("milfief", IAPick.ClampPage(IAPick.GetPage("milfief"), total) - 1);
+                    }), false, 9, false, null);
+
+                IAMenu.Text("ia_mf_next", () =>
+                {
+                    int page = IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count);
+                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(IAClan.FeoffLords().Count) + "）";
+                });
+                s.AddGameMenuOption("ia_mil_fief", "ia_mf_next", " ",
+                    IAMenu.Cond(() =>
+                    {
+                        int total = IAClan.FeoffLords().Count;
+                        int page = IAPick.ClampPage(IAPick.GetPage("milfief"), total);
+                        return page + 1 < IAPick.PageCount(total);
+                    }),
+                    IAMenu.ActPage("ia_mil_fief", "mil.fief.next", () =>
+                    {
+                        int total = IAClan.FeoffLords().Count;
+                        IAPick.SetPage("milfief", IAPick.ClampPage(IAPick.GetPage("milfief"), total) + 1);
+                    }), false, 10, false, null);
+
+                s.AddGameMenuOption("ia_mil_fief", "ia_mf_leave", "返回军府",
+                    IAMenu.Cond(() => true), IAMenu.Act("mil.fief.leave", () => IAMenu.Open("ia_mil")), false, 99, false, null);
 
                 // ---------------- 单军详情 ----------------
                 s.AddGameMenu("ia_mil_one", "军府 · 一军之政",
@@ -1469,11 +1585,11 @@ namespace ImperialAutocracy
                 s.AddGameMenuOption("ia_mil_one", "ia_mo_l3", " ",
                     IAMenu.Cond(() => Selected() != null), IAMenu.Act("mil.one.noop3", () => { }), false, 2, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_reinforce", "拨兵增补（自军府兵源）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_reinforce", "拨兵增补 · 军府兵源",
                     IAMenu.Cond(() => Selected() != null),
                     IAMenu.ActPage("ia_mil_one", "mil.reinforce", () => Reinforce(Selected())), false, 3, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_reward", "犒赏三军（内库出钱）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_reward", "犒赏三军 · 内库出钱",
                     IAMenu.Cond(() => Selected() != null && IA.Player != null && IA.Player.Gold >= 300),
                     IAMenu.ActPage("ia_mil_one", "mil.reward", () => Reward(Selected())), false, 4, false, null);
 
@@ -1488,7 +1604,7 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => Selected() != null),
                     IAMenu.ActPage("ia_mil_one", "mil.task", () => CycleTask(Selected())), false, 5, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_cz", "派参赞（文臣监临）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_cz", "派参赞 · 文臣监临",
                     IAMenu.Cond(() => Selected() != null),
                     IAMenu.Act("mil.toCzPick", () =>
                     {
@@ -1513,7 +1629,7 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => Selected() != null && CzOf(Selected()) != null),
                     IAMenu.ActPage("ia_mil_one", "mil.czdrop", () => DismissCz(Selected())), false, 8, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_jie", "擢其兵权（节钺）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_jie", "擢其兵权 · 节钺",
                     IAMenu.Cond(() => Selected() != null),
                     IAMenu.Act("mil.one.jie", () =>
                     {
@@ -1525,19 +1641,45 @@ namespace ImperialAutocracy
                         IAMenu.Open("ia_mil_jie_pick");
                     }), false, 9, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_takejie", "收其节钺（裁兵归府）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_takejie", "收其节钺 · 裁兵归府",
                     IAMenu.Cond(() => Selected() != null && Jie(Selected()) > 0),
                     IAMenu.ActPage("ia_mil_one", "mil.takejie", () => TakeJie(Selected())), false, 10, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_recall", "班师回朝（退保近城）",
+                IAMenu.Text("ia_mo_feoff", () =>
+                {
+                    Hero h = Selected();
+                    Settlement f = h != null ? IAClan.FeoffOf(h) : null;
+                    return f == null ? "" : "藩镇：" + f.Name + "（人仍隶宗籍，削藩≠除籍）";
+                });
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_feoff", " ",
+                    IAMenu.Cond(() => Selected() != null && IAClan.FeoffOf(Selected()) != null),
+                    IAMenu.Act("mil.one.noopf", () => { }), false, 14, false, null);
+
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_unfeoff", "削其藩镇 · 收地裁兵",
+                    IAMenu.Cond(() => Selected() != null && IAClan.FeoffOf(Selected()) != null),
+                    IAMenu.ActPage("ia_mil_one", "mil.unfeoff", () =>
+                    {
+                        Hero h = Selected();
+                        if (h == null) return;
+                        string why;
+                        if (IAClan.RecallFeoff(h, out why))
+                        {
+                            IA.Notify("收" + IARanks.Name(h) + "藩镇之任，人仍隶宗籍。");
+                            IAPolitics.BumpAuthority(2);
+                            IAPolitics.BumpAnger(IAPolitics.FacOf(h), 8);
+                        }
+                        else IA.Notify("未削：" + why + "。");
+                    }), false, 15, false, null);
+
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_recall", "班师回朝 · 退保近城",
                     IAMenu.Cond(() => Selected() != null),
                     IAMenu.ActPage("ia_mil_one", "mil.recall", () => Recall(Selected())), false, 11, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_rotate", "更戍调防（轮戍他城 · 消其根株）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_rotate", "更戍调防 · 轮戍他城",
                     IAMenu.Cond(() => Selected() != null),
                     IAMenu.ActPage("ia_mil_one", "mil.rotate", () => Rotate(Selected())), false, 12, false, null);
 
-                s.AddGameMenuOption("ia_mil_one", "ia_mo_exec", "军法从事（斩将 · 全营散）",
+                s.AddGameMenuOption("ia_mil_one", "ia_mo_exec", "军法从事 · 斩将散营",
                     IAMenu.Cond(() => Selected() != null && IAPolitics.Authority() >= 40),
                     IAMenu.Act("mil.exec", () =>
                     {

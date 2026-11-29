@@ -55,6 +55,21 @@ namespace ImperialAutocracy
             "智", "信", "谦", "俭", "让", "贤", "良", "才", "学", "谋",
         };
 
+        /// <summary>
+        /// 本家子弟若是「五个汉字以内、没有引号间隔号」的干净名字，视为玩家自定，保留不动。
+        /// 其余（外族音译名、带「医师」之类称号的）一律改成汉名。
+        /// </summary>
+        private static bool KeepAsIs(Hero h, string name)
+        {
+            if (h == null || string.IsNullOrEmpty(name)) return false;
+            Hero me = IA.Player;
+            if (me == null || me.Clan == null || h.Clan != me.Clan) return false;
+            if (name.Length < 1 || name.Length > 5) return false;
+            foreach (char c in name)
+                if (c < 0x4E00 || c > 0x9FFF) return false;   // 必须全是汉字
+            return true;
+        }
+
         private static bool HasCJK(string s)
         {
             if (string.IsNullOrEmpty(s)) return false;
@@ -103,12 +118,22 @@ namespace ImperialAutocracy
                 // 按 StringId 排序，保证同一存档每次分配的姓名一致
                 list.Sort((a, b) => string.CompareOrdinal(a.StringId ?? "", b.StringId ?? ""));
 
+                Hero me = IA.Player;
                 foreach (Hero h in list)
                 {
                     IA.Safe("IAHeroNames.One", () =>
                     {
                         string cur = h.Name != null ? h.Name.ToString() : "";
-                        if (HasCJK(cur)) { skipped++; used.Add(cur); return; }
+
+                        // 保留：玩家本人、已由本 Mod 命名过的（cn=1）、
+                        // 以及本家子弟那种「三字以内的干净中文名」（多半是玩家自己起的）。
+                        if (h == me || IA.HasFlag(h, "cn") || KeepAsIs(h, cur))
+                        {
+                            skipped++;
+                            used.Add(cur);
+                            if (h == me) IA.SetFlag(h, "cn", true);
+                            return;
+                        }
 
                         string full = null;
                         for (int round = 0; round < 40 && full == null; round++)
@@ -122,6 +147,7 @@ namespace ImperialAutocracy
                         string given = full.Length > 1 ? full.Substring(1) : full;
                         h.SetName(new TextObject(full), new TextObject(given));
                         SyncCharacterName(h, full);
+                        IA.SetFlag(h, "cn", true);          // 只改一次，此后固定
                         renamed++;
                     });
                 }
@@ -163,7 +189,14 @@ namespace ImperialAutocracy
                     IA.Safe("IAHeroNames.RenameOneClan", () =>
                     {
                         string cur = c.Name != null ? c.Name.ToString() : "";
-                        if (HasCJK(cur)) { used.Add(cur); return; }
+                        Hero me = IA.Player;
+
+                        // 玩家本家不改名；已经是「X氏」的也不再动；改过的记在玩家元数据里，永久固定。
+                        if (me != null && c == me.Clan) { used.Add(cur); return; }
+                        if (cur.Length >= 2 && cur.Length <= 4 && cur.EndsWith("氏", StringComparison.Ordinal))
+                        { used.Add(cur); return; }
+                        if (me != null && IA.HasFlag(me, "cnclan_" + (c.StringId ?? "")))
+                        { used.Add(cur); return; }
 
                         string sn = null;
                         try
@@ -185,6 +218,7 @@ namespace ImperialAutocracy
                         used.Add(nm);
 
                         c.ChangeClanName(new TextObject(nm), new TextObject(nm));
+                        if (me != null) IA.SetFlag(me, "cnclan_" + (c.StringId ?? ""), true);
                         n++;
                     });
                 }

@@ -67,7 +67,12 @@ namespace ImperialAutocracy
                     // 不要求 IsActive：刚创建/在城内驻留的队伍可能是 inactive，
                     // 但仍是我们的军，状态行与纠偏都应把它算进来。
                     if (mp == null || mp.LeaderHero == null) continue;
-                    if (mp.StringId == null || !mp.StringId.StartsWith("ia_cmd_")) continue;
+                    // 御营命将（ia_cmd_）与出镇藩王（旧档队伍 id 可能不带前缀）都受军令节制。
+                    bool byPrefix = mp.StringId != null && mp.StringId.StartsWith("ia_cmd_");
+                    Hero lh = mp.LeaderHero;
+                    bool byFeoff = !string.IsNullOrEmpty(IA.GetMeta(lh, IAClan.MetaFief)) ||
+                                   IA.HasFlag(lh, IAClan.FlagVassal);
+                    if (!byPrefix && !byFeoff) continue;
                     list.Add(mp);
                 }
             });

@@ -1486,8 +1486,8 @@ namespace ImperialAutocracy
         {
             if (h == null) return "";
             string tag = h.IsWanderer ? "在野" : IAPick.RelationTag(h, P);
-            return "［" + tag + "］" + IARanks.Name(h) + " · " + FacName(FacOf(h)) +
-                   " · 统 " + h.GetSkillValue(DefaultSkills.Leadership);
+            return tag + " ｜ " + PlainName(h) + " ｜ " + FacName(FacOf(h)) +
+                   " ｜ 统 " + h.GetSkillValue(DefaultSkills.Leadership);
         }
 
         // ==================================================================
@@ -1658,14 +1658,21 @@ namespace ImperialAutocracy
             }, "");
         }
 
+        /// <summary>只要人名，不带爵位封号——列表行越干净越好。</summary>
+        internal static string PlainName(Hero h)
+        {
+            try { return h != null && h.Name != null ? h.Name.ToString() : "无"; }
+            catch { return "无"; }
+        }
+
         internal static string FacLine(int i)
         {
             return IA.Safe("Pol.FacLine", () =>
             {
                 if (i < 0 || i > 4) return "";
                 Hero l = Leader(FacIds[i]);
-                return FacNames[i] + " " + Influence(FacIds[i]) + "% · 首 " +
-                       (l != null ? IARanks.Name(l) : "无") + " · 怨 " + Anger(FacIds[i]);
+                return FacNames[i] + " " + Influence(FacIds[i]) + "% ｜ 党首 " +
+                       PlainName(l) + " ｜ 怨望 " + Anger(FacIds[i]);
             }, "");
         }
 
@@ -1675,8 +1682,7 @@ namespace ImperialAutocracy
             {
                 Hero l = Leader(fac);
                 int i = Array.IndexOf(FacIds, fac);
-                return FacName(fac) + " ｜ 势力 " + Influence(fac) + "% ｜ 领袖 " +
-                       (l != null ? IARanks.Name(l) : "无");
+                return FacName(fac) + " ｜ 势力 " + Influence(fac) + "% ｜ 领袖 " + PlainName(l);
             }, "");
         }
 
@@ -1815,7 +1821,7 @@ namespace ImperialAutocracy
 
             IAMenu.Text("ia_pol_ty", () => IAPolitics.HasProp()
                 ? "廷议：" + IAPolitics.PropTitle()
-                : "廷议：无待议之事（可召对）");
+                : "廷议：无待议之事 · 可召对");
             s.AddGameMenuOption("ia_pol", "ia_pol_ty", " ",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("pol.ty", () =>
@@ -1824,20 +1830,20 @@ namespace ImperialAutocracy
                     IAMenu.Open("ia_tingyi");
                 }), false, 6, false, null);
 
-            IAMenu.Text("ia_pol_jj", () => "荐举 " + IAPolitics.RecCount() + " 条 · 除授在朕");
+            IAMenu.Text("ia_pol_jj", () => "荐举 " + IAPolitics.RecCount() + " 条 ｜ 除授在朕");
             s.AddGameMenuOption("ia_pol", "ia_pol_jj", " ",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("pol.jj", () => IAMenu.Open("ia_jianju")), false, 7, false, null);
 
-            IAMenu.Text("ia_pol_ww", () => "国策：" + IAPolitics.WenWuName() + "（点此更易）");
+            IAMenu.Text("ia_pol_ww", () => "国策：" + IAPolitics.WenWuName() + " · 点此更易");
             s.AddGameMenuOption("ia_pol", "ia_pol_ww", " ",
                 IAMenu.Cond(() => true),
                 IAMenu.ActPage("ia_pol", "pol.ww", () => IAPolitics.CycleWenWu()), false, 8, false, null);
 
-            s.AddGameMenuOption("ia_pol", "ia_pol_log", "党争纪事（近六条）",
+            s.AddGameMenuOption("ia_pol", "ia_pol_log", "党争纪事 · 近六条",
                 IAMenu.Cond(() => true),
                 IAMenu.Act("pol.log", () => IAMenu.Open("ia_pol_log")), false, 9, false, null);
-            s.AddGameMenuOption("ia_pol", "ia_pol_grant", "御笔专授封地（不问群臣）",
+            s.AddGameMenuOption("ia_pol", "ia_pol_grant", "御笔专授封地 · 不问群臣",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("pol.grant", () => { IAPolitics.SetGrantBack("ia_pol"); IAPick.SetPage("polgrant", 0); IAMenu.Open("ia_pol_grant"); }), false, 10, false, null);
             s.AddGameMenuOption("ia_pol", "ia_pol_leave", "返回上一步",
@@ -1859,16 +1865,16 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_pol_fac", "ia_pf_mood", " ",
                 IAMenu.Cond(() => true), IAMenu.Act("pf.noop4", () => { }), false, 3, false, null);
 
-            s.AddGameMenuOption("ia_pol_fac", "ia_pf_praise", "颁内帑褒奖（500 金，结其心）",
+            s.AddGameMenuOption("ia_pol_fac", "ia_pf_praise", "颁内帑褒奖 · 500 金",
                 IAMenu.Cond(() => PolFac().Length > 0),
                 IAMenu.ActPage("ia_pol_fac", "pf.praise", () => IAPolitics.Praise(PolFac())), false, 4, false, null);
-            s.AddGameMenuOption("ia_pol_fac", "ia_pf_rep", "下诏申饬（抑其势头）",
+            s.AddGameMenuOption("ia_pol_fac", "ia_pf_rep", "下诏申饬 · 抑其势头",
                 IAMenu.Cond(() => PolFac().Length > 0),
                 IAMenu.ActPage("ia_pol_fac", "pf.rep", () => IAPolitics.Reprimand(PolFac())), false, 5, false, null);
-            s.AddGameMenuOption("ia_pol_fac", "ia_pf_pacify", "遣使安抚（300 金，解怨）",
+            s.AddGameMenuOption("ia_pol_fac", "ia_pf_pacify", "遣使安抚 · 300 金",
                 IAMenu.Cond(() => PolFac().Length > 0),
                 IAMenu.ActPage("ia_pol_fac", "pf.pacify", () => IAPolitics.Pacify(PolFac())), false, 6, false, null);
-            s.AddGameMenuOption("ia_pol_fac", "ia_pf_suppress", "查禁朋党（1000 金，罢其要职）",
+            s.AddGameMenuOption("ia_pol_fac", "ia_pf_suppress", "查禁朋党 · 1000 金",
                 IAMenu.Cond(() => PolFac().Length > 0),
                 IAMenu.ActPage("ia_pol_fac", "pf.suppress", () => IAPolitics.Suppress(PolFac())), false, 7, false, null);
             s.AddGameMenuOption("ia_pol_fac", "ia_pf_promote", "擢其党人，补三省六部之缺",
@@ -1890,19 +1896,19 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_tingyi", "ia_ty_inf", " ",
                 IAMenu.Cond(() => true), IAMenu.Act("ty.noop3", () => { }), false, 2, false, null);
 
-            s.AddGameMenuOption("ia_tingyi", "ia_ty_ok", "准奏（依议施行）",
+            s.AddGameMenuOption("ia_tingyi", "ia_ty_ok", "准奏 · 依议施行",
                 IAMenu.Cond(() => IAPolitics.HasProp()),
                 IAMenu.ActPage("ia_tingyi", "ty.ok", () => IAPolitics.Approve()), false, 3, false, null);
-            s.AddGameMenuOption("ia_tingyi", "ia_ty_veto", "朱批：不准（一票否决）",
+            s.AddGameMenuOption("ia_tingyi", "ia_ty_veto", "朱批不准 · 一票否决",
                 IAMenu.Cond(() => IAPolitics.HasProp()),
                 IAMenu.ActPage("ia_tingyi", "ty.veto", () => IAPolitics.Veto()), false, 4, false, null);
-            s.AddGameMenuOption("ia_tingyi", "ia_ty_zz", "中旨独断（不经廷议）",
+            s.AddGameMenuOption("ia_tingyi", "ia_ty_zz", "中旨独断 · 不经廷议",
                 IAMenu.Cond(() => IAPolitics.HasProp()),
                 IAMenu.ActPage("ia_tingyi", "ty.zz", () => IAPolitics.ZhongZhi()), false, 5, false, null);
-            s.AddGameMenuOption("ia_tingyi", "ia_ty_hold", "留中不发（暂置）",
+            s.AddGameMenuOption("ia_tingyi", "ia_ty_hold", "留中不发",
                 IAMenu.Cond(() => IAPolitics.HasProp()),
                 IAMenu.ActPage("ia_tingyi", "ty.hold", () => IAPolitics.Hold()), false, 6, false, null);
-            s.AddGameMenuOption("ia_tingyi", "ia_ty_summon", "召对群臣，另议一事（200 金）",
+            s.AddGameMenuOption("ia_tingyi", "ia_ty_summon", "召对群臣 · 200 金",
                 IAMenu.Cond(() => IA.Player != null && IA.Player.Gold >= 200),
                 IAMenu.ActPage("ia_tingyi", "ty.summon", () => IAPolitics.Summon()), false, 7, false, null);
             s.AddGameMenuOption("ia_tingyi", "ia_ty_leave", "返回朝堂",
@@ -1924,10 +1930,10 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => !string.IsNullOrEmpty(IAPolitics.RecLine(idx))),
                     IAMenu.Act("jj.adopt:" + i, () => IAPolitics.AdoptRec(idx)), false, 1 + i, false, null);
             }
-            s.AddGameMenuOption("ia_jianju", "ia_jj_reject", "一概不纳（除授独断）",
+            s.AddGameMenuOption("ia_jianju", "ia_jj_reject", "一概不纳 · 除授独断",
                 IAMenu.Cond(() => IAPolitics.RecCount() > 0),
                 IAMenu.ActPage("ia_jianju", "jj.reject", () => IAPolitics.RejectAllRecs()), false, 5, false, null);
-            s.AddGameMenuOption("ia_jianju", "ia_jj_arb", "御笔专授（径行除官）",
+            s.AddGameMenuOption("ia_jianju", "ia_jj_arb", "御笔专授 · 径行除官",
                 IAMenu.Cond(() => true),
                 IAMenu.ActPage("ia_jianju", "jj.arb", () => IAPolitics.ArbitraryAppoint()), false, 6, false, null);
             s.AddGameMenuOption("ia_jianju", "ia_jj_leave", "返回朝堂",

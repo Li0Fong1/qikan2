@@ -505,17 +505,11 @@ namespace ImperialAutocracy
                 if (party == null || party.MemberRoster == null) return;
                 var roster = party.MemberRoster.GetTroopRoster();
                 if (roster == null) return;
-                foreach (var el in roster)
-                {
-                    IA.Safe("System.AccrueOne", () =>
-                    {
-                        if (el.Character == null || el.Character.IsHero) return;
-                        string key = "draft_" + SafeId(el.Character.StringId);
-                        int cur = IA.GetInt(p, key);
-                        if (cur < DraftMeritToPromote)
-                            IA.SetInt(p, key, Math.Min(DraftMeritToPromote, cur + DraftMeritPerDay));
-                    });
-                }
+                // 只记一条总功勋：过去按兵种各记一条，玩家元数据里会积上百个键，
+                // 百科人物页会被这些键值撑满（v2.1 起改为单一 draftmerit）。
+                int cur = IA.GetInt(p, "draftmerit");
+                if (cur < DraftMeritToPromote)
+                    IA.SetInt(p, "draftmerit", Math.Min(DraftMeritToPromote, cur + DraftMeritPerDay));
             });
         }
 
@@ -526,14 +520,20 @@ namespace ImperialAutocracy
                 var result = new List<TroopRosterElement>();
                 Hero p = IA.Player;
                 if (p == null || p.PartyBelongedTo == null || p.PartyBelongedTo.MemberRoster == null) return result;
+                if (IA.GetInt(p, "draftmerit") < DraftMeritToPromote) return result;
                 var roster = p.PartyBelongedTo.MemberRoster.GetTroopRoster();
                 if (roster == null) return result;
+
+                // 功勋够了，只举荐队伍里最资深（等级最高）的一名普通兵。
+                TroopRosterElement best = default(TroopRosterElement);
+                int bestLv = -1;
                 foreach (var el in roster)
                 {
                     if (el.Character == null || el.Character.IsHero || el.Number <= 0) continue;
-                    string key = "draft_" + SafeId(el.Character.StringId);
-                    if (IA.GetInt(p, key) >= DraftMeritToPromote) result.Add(el);
+                    int lv = el.Character.Level;
+                    if (lv > bestLv) { bestLv = lv; best = el; }
                 }
+                if (bestLv >= 0 && best.Character != null) result.Add(best);
                 return result;
             }, new List<TroopRosterElement>());
         }
@@ -574,7 +574,7 @@ namespace ImperialAutocracy
                     var mr = p.PartyBelongedTo != null ? p.PartyBelongedTo.MemberRoster : null;
                     if (mr != null) mr.AddToCounts(troop, -1, false, 0, 0, true, -1);
                 });
-                IA.SetInt(p, "draft_" + SafeId(troop.StringId), 0);
+                IA.SetInt(p, "draftmerit", 0);
                 IA.Notify("「" + full + "」自士卒擢升为将，赐爵「" + RankNameOf(hero) + "」。");
                 IA.Log("Promoted troop to hero: " + full + " from " + troop.StringId);
             });
