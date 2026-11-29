@@ -89,14 +89,51 @@ namespace ImperialAutocracy
             }
         }
 
-        private static string MakeName(string id, int round)
+        private static string MakeGiven(string id, int round)
         {
             int seed = StableHash(id) + round * 7919;
-            string sn = Surnames[seed % Surnames.Length];
             int k = (seed / 13) % 10;
             if (k < 7)
-                return sn + GivenTwo[(seed / 7) % GivenTwo.Length];
-            return sn + GivenOne[(seed / 3) % GivenOne.Length];
+                return GivenTwo[(seed / 7) % GivenTwo.Length];
+            return GivenOne[(seed / 3) % GivenOne.Length];
+        }
+
+        // ------------------------------------------------------------------
+        // 姓氏谱系：儿女随父姓，父不详随母姓，再不详按 id 确定性分配。
+        // 已有中文名的长辈（玩家自定名、旧改名者），其名首字即传给子孙。
+        // ------------------------------------------------------------------
+
+        private static Dictionary<string, string> BuildSurnames(List<Hero> list)
+        {
+            var map = new Dictionary<string, string>();
+            var visiting = new HashSet<string>();
+            foreach (Hero h in list) SurOf(h, map, visiting);
+            return map;
+        }
+
+        private static string SurOf(Hero h, Dictionary<string, string> map, HashSet<string> visiting)
+        {
+            if (h == null || h.StringId == null) return null;
+            if (map.TryGetValue(h.StringId, out string s)) return s;
+            if (!visiting.Add(h.StringId)) return null;      // 谱系成环，按无亲长者处理
+
+            string cur = h.Name != null ? h.Name.ToString() : "";
+            Hero me = IA.Player;
+            if (HasCJK(cur) && (h == me || IA.HasFlag(h, "cn") || KeepAsIs(h, cur)))
+            {
+                map[h.StringId] = cur.Substring(0, 1);
+            }
+            else
+            {
+                string ps = null;
+                try { if (h.Father != null && h.Father != h) ps = SurOf(h.Father, map, visiting); } catch { }
+                if (string.IsNullOrEmpty(ps))
+                    try { if (h.Mother != null && h.Mother != h) ps = SurOf(h.Mother, map, visiting); } catch { }
+                if (string.IsNullOrEmpty(ps))
+                    ps = Surnames[StableHash(h.StringId ?? "") % Surnames.Length];
+                map[h.StringId] = ps;
+            }
+            return map[h.StringId];
         }
 
         // ------------------------------------------------------------------
@@ -118,6 +155,9 @@ namespace ImperialAutocracy
                 // 按 StringId 排序，保证同一存档每次分配的姓名一致
                 list.Sort((a, b) => string.CompareOrdinal(a.StringId ?? "", b.StringId ?? ""));
 
+                // 先建姓氏谱系：儿女随父姓
+                var surMap = BuildSurnames(list);
+
                 Hero me = IA.Player;
                 foreach (Hero h in list)
                 {
@@ -135,10 +175,15 @@ namespace ImperialAutocracy
                             return;
                         }
 
+                        string sur = null;
+                        if (h.StringId != null && surMap.TryGetValue(h.StringId, out string sv)) sur = sv;
+                        if (string.IsNullOrEmpty(sur))
+                            sur = Surnames[StableHash(h.StringId ?? "") % Surnames.Length];
+
                         string full = null;
                         for (int round = 0; round < 40 && full == null; round++)
                         {
-                            string cand = MakeName(h.StringId ?? "", round);
+                            string cand = sur + MakeGiven(h.StringId ?? "", round);
                             if (!used.Contains(cand)) full = cand;
                         }
                         if (full == null) return;

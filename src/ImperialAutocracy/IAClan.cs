@@ -155,7 +155,8 @@ namespace ImperialAutocracy
             if (h == null || p == null || p.Clan == null) return false;
             if (h.Clan == p.Clan) return true;
             if (h.Clan == null || h.IsWanderer) return true;
-            return AdultCount(h.Clan) <= 1;
+            // 外臣一律可封：册封时其全族归宗，不拆家、不弃人。
+            return h.Clan.Kingdom == null || h.Clan.Kingdom == p.Clan.Kingdom;
         }
 
         internal static Settlement FindSettlement(string sid)
@@ -225,16 +226,16 @@ namespace ImperialAutocracy
         }
 
         /// <summary>
-        /// 把旧族（多为历史上误建的独立藩国）并入本家：人归宗、地归家、空族销毁。
-        /// 只处理「族长一人」的旧藩，族中若尚有人丁则不动，避免拆散别家。
+        /// 把旧族（多为历史上误建的独立藩国）<b>全族</b>并入本家：所有在世成员——
+        /// 包括未成年子女、在押被俘者——一律归宗，绝不留人在旧族里；地归家，空族销毁。
+        /// 引擎的 DestroyClanAction 会把族中在世成员全部杀死，故销毁前必须确认族中已无活口。
         /// </summary>
         private static void AbsorbClan(Clan old, Hero p)
         {
             if (old == null || p == null || p.Clan == null || old == p.Clan) return;
-            if (AdultCount(old) > 1) return;
 
             var members = new List<Hero>();
-            try { foreach (Hero h in old.Heroes) if (h != null && IA.IsAliveAndActive(h)) members.Add(h); }
+            try { foreach (Hero h in old.Heroes) if (h != null && h.IsAlive) members.Add(h); }
             catch { }
 
             var fiefs = new List<Settlement>();
@@ -272,12 +273,16 @@ namespace ImperialAutocracy
 
             try
             {
-                if (AdultCount(old) == 0 && (old.Settlements == null || old.Settlements.Count == 0))
+                int aliveLeft = 0;
+                try { foreach (Hero h in old.Heroes) if (h != null && h.IsAlive) aliveLeft++; }
+                catch { }
+
+                if (aliveLeft == 0 && (old.Settlements == null || old.Settlements.Count == 0))
                 {
                     DestroyClanAction.Apply(old);
                     IA.Log("IAClan: absorbed and destroyed old vassal clan " + old.StringId);
                 }
-                else IA.Log("IAClan: old clan " + old.StringId + " kept (still has members or fiefs)");
+                else IA.Log("IAClan: old clan " + old.StringId + " kept (still has " + aliveLeft + " alive members or fiefs)");
             }
             catch (Exception ex) { IA.LogException("IAClan.Absorb.destroy", ex); }
         }
@@ -298,15 +303,11 @@ namespace ImperialAutocracy
 
             Clan fam = p.Clan;
 
-            // 1) 归宗：伙伴/在野/外臣一并收入本家。
+            // 1) 归宗：伙伴/在野/外臣一并收入本家；外臣须<b>全族归宗</b>，
+            //    不拆散别人家，也不留任何人在旧族（引擎销族会杀人）。
             if (h.Clan != fam)
             {
                 Clan old = h.Clan;
-                if (old != null && AdultCount(old) > 1)
-                {
-                    reason = "其族尚有 " + AdultCount(old) + " 人，当先安置，不可夺宗";
-                    return false;
-                }
                 try
                 {
                     DetachFromPlayer(h);
@@ -656,8 +657,9 @@ namespace ImperialAutocracy
             {
                 try
                 {
-                    if (AdultCount(c) <= 1) { AbsorbClan(c, p); absorbed++; }
-                    else if (RepairOne(c, p)) fixedClans++;
+                    // 全族归宗：在世成员连同未成年子女一并回本家，绝不拆家、绝不留活口在旧族。
+                    AbsorbClan(c, p);
+                    absorbed++;
                 }
                 catch (Exception ex) { IA.LogException("IAClan.RepairAll.clan " + (c.StringId ?? "?"), ex); }
             }
