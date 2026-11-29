@@ -20,11 +20,8 @@ namespace ImperialAutocracy
     /// </summary>
     public class ImperialSystemBehavior : CampaignBehaviorBase
     {
-        // 爵位阶梯：门槛军功 + 称号。索引即品级。
-        private static readonly int[] RankThresholds = { 0, 20, 60, 150, 320, 600, 1000, 1600, 2600 };
-        private static readonly string[] RankNames = {
-            "士卒", "伍长", "什长", "屯长", "军侯", "关内侯", "亭侯", "县侯", "郡王", "亲王"
-        };
+        // 爵位阶梯已改为「五等爵」：公 · 侯 · 伯 · 子 · 男（见 IARanks）。
+        // 这里保留常量名以便旧调用点不改动语义。
         private const int DraftMeritPerDay = 3;      // 普通士兵每日潜伏军功
         private const int DraftMeritToPromote = 30;  // 升爵命名所需潜伏军功
 
@@ -443,34 +440,17 @@ namespace ImperialAutocracy
             IA.Safe("System.TryPromoteRank", () =>
             {
                 if (h == null) return;
-                int merit = IA.GetInt(h, "merit");
-                int oldRank = IA.GetInt(h, "rank");
-                int newRank = RankForMerit(merit);
-                if (newRank <= oldRank) return;
-                IA.SetInt(h, "rank", newRank);
-                // 爵位带来的实际待遇
-                h.AddPower(newRank * 2f);
-                if (IA.Player != null && h != IA.Player)
+                int oldRank = IARanks.LevelOf(h);
+                if (IARanks.TryPromote(h, true) && IA.Player != null && h != IA.Player)
                 {
-                    try { ChangeRelationAction.ApplyPlayerRelation(h, Math.Max(1, newRank - oldRank), true, true); } catch { }
+                    try { ChangeRelationAction.ApplyPlayerRelation(h, Math.Max(1, IARanks.LevelOf(h) - oldRank), true, true); } catch { }
                 }
-                IA.Notify(NameOf(h) + " 晋爵为「" + RankNames[Math.Min(newRank, RankNames.Length - 1)] + "」");
-                IA.Log("Rank up: " + NameOf(h) + " -> " + newRank + " (merit " + merit + ")");
             });
-        }
-
-        private static int RankForMerit(int merit)
-        {
-            int rank = 0;
-            for (int i = 0; i < RankThresholds.Length; i++)
-                if (merit >= RankThresholds[i]) rank = i;
-            return rank;
         }
 
         private static string RankNameOf(Hero h)
         {
-            int r = IA.Safe("RankNameOf", () => IA.GetInt(h, "rank"), 0);
-            return RankNames[Math.Max(0, Math.Min(r, RankNames.Length - 1))];
+            return IARanks.RankNameOf(h);
         }
 
         private void PromoteAllByMerit()
@@ -481,24 +461,9 @@ namespace ImperialAutocracy
                 if (p == null) return;
                 int count = 0;
                 foreach (Hero h in EligibleHeroes())
-                    IA.Safe("System.PromoteOne", () => { if (TryPromoteRankQuiet(h)) count++; });
+                    IA.Safe("System.PromoteOne", () => { if (IARanks.TryPromote(h, false)) count++; });
                 IA.Notify("按军功普升爵位完成，共晋升 " + count + " 人。");
             });
-        }
-
-        private static bool TryPromoteRankQuiet(Hero h)
-        {
-            return IA.Safe("System.TryPromoteRankQuiet", () =>
-            {
-                if (h == null) return false;
-                int merit = IA.GetInt(h, "merit");
-                int oldRank = IA.GetInt(h, "rank");
-                int newRank = RankForMerit(merit);
-                if (newRank <= oldRank) return false;
-                IA.SetInt(h, "rank", newRank);
-                h.AddPower(newRank * 2f);
-                return true;
-            }, false);
         }
 
         // ==================================================================
@@ -585,7 +550,7 @@ namespace ImperialAutocracy
                 try { hero.Clan = p.Clan; } catch { }
                 try { hero.AddPower(20f); } catch { }
                 IA.SetInt(hero, "merit", DraftMeritToPromote);
-                IA.SetInt(hero, "rank", RankForMerit(DraftMeritToPromote));
+                IA.SetInt(hero, "nrank", IARanks.LevelForMerit(DraftMeritToPromote));
                 IA.SetFlag(hero, "promoted", true);
 
                 // 从队伍中减去一名该士兵，避免重复计数
@@ -742,14 +707,13 @@ namespace ImperialAutocracy
 
         private static string OfficeStatusLine()
         {
+            // 注意：游戏菜单的选项文字**不换行**，过长会被截断并压住下一行（截图里
+            // 「五职现状 —— 斥候（侦察）：现任 安德洛斯 工…」就是这么来的）。
+            // 所以这里只留一句极短的总览，具体每职的现任与可选人数放到下面各自的行里。
+            int have = 0;
             string[] offices = { "scout", "engineer", "surgeon", "quartermaster", "navigator" };
-            var parts = new List<string>();
-            foreach (string o in offices)
-            {
-                Hero h = CurrentOfficeHolder(o);
-                parts.Add(OfficeLabel(o) + (h != null ? "：" + NameOf(h) : "：缺"));
-            }
-            return "五职现状 —— " + string.Join("　", parts.ToArray()) + "。" + OfficePoolBreakdown();
+            foreach (string o in offices) if (CurrentOfficeHolder(o) != null) have++;
+            return "五职已授 " + have + "/5 ｜ 点下列各职更换";
         }
 
         /// <summary>可选人数按归属拆分：本族 / 伙伴 / 军中，便于确认自家人在名单内。</summary>

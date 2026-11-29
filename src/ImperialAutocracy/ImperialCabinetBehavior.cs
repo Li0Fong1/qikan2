@@ -964,9 +964,11 @@ namespace ImperialAutocracy
                 if (k == null) return;
 
                 int income = 0, expense = 0;
+                // 尚书令在任时统摄六部，六部实效 ×1.5（三省制的实际收益）。
+                float mult = IAInstitutionBehavior.SixBuMultiplier();
 
                 // 户部进项
-                if (BuHolder("hubu") != null) { p.ChangeHeroGold(150); income += 150; }
+                if (BuHolder("hubu") != null) { int g = (int)(150 * mult); p.ChangeHeroGold(g); income += g; }
 
                 // 礼部收心
                 if (BuHolder("libu2") != null) AdjustMinxin(1);
@@ -976,7 +978,7 @@ namespace ImperialAutocracy
                 {
                     IA.Safe("Cab.BingBu", () =>
                     {
-                        p.PartyBelongedTo.AddElementToMemberRoster(p.Clan.BasicTroop, 2, false);
+                        p.PartyBelongedTo.AddElementToMemberRoster(p.Clan.BasicTroop, Math.Max(2, (int)(2 * mult)), false);
                     });
                 }
 
@@ -986,7 +988,7 @@ namespace ImperialAutocracy
                     IA.Safe("Cab.GongBu", () =>
                     {
                         foreach (Settlement s in p.Clan.Settlements)
-                            if (s != null && s.Town != null) { s.Town.Prosperity += 2f; break; }
+                            if (s != null && s.Town != null) { s.Town.Prosperity += 2f * mult; break; }
                     });
                 }
 

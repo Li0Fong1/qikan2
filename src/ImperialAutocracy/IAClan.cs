@@ -144,6 +144,26 @@ namespace ImperialAutocracy
         {
             if (h == null || fief == null) return null;
 
+            // 先把旗帜、文化算出来；算不出旗帜就**不要建族**。
+            // 原因：没有 Banner 的家族会让原生纹章渲染直接崩溃（不是托管异常，
+            // 崩溃转储里查不到任何 NullReferenceException，只看到 GauntletClanScreen
+            // 在 HandleResume 之后整个进程消失）。
+            CultureObject cult = null;
+            try
+            {
+                cult = fief.Culture;
+                if (cult == null && IA.Player != null && IA.Player.MapFaction != null) cult = IA.Player.MapFaction.Culture;
+            }
+            catch (Exception ex) { IA.LogException("IAClan.Culture", ex); }
+
+            Banner banner = BuildBanner(cult, fief);
+            if (banner == null)
+            {
+                IA.Notify("封藩未成：无法为新家族生成纹章，已中止（避免家族界面崩溃）。");
+                IA.Log("IAClan.CreateLordClan aborted: banner is null, fief=" + (fief.Name != null ? fief.Name.ToString() : "?"));
+                return null;
+            }
+
             DetachFromPlayer(h);
             try { h.SetNewOccupation(Occupation.Lord); }
             catch (Exception ex) { IA.LogException("IAClan.SetOccupation", ex); }
@@ -162,17 +182,11 @@ namespace ImperialAutocracy
 
             try
             {
-                CultureObject cult = fief.Culture;
-                if (cult == null && IA.Player != null && IA.Player.MapFaction != null) cult = IA.Player.MapFaction.Culture;
                 if (cult != null) c.Culture = cult;
             }
             catch (Exception ex) { IA.LogException("IAClan.Culture", ex); }
 
-            try
-            {
-                Banner b = BuildBanner(c.Culture, fief);
-                if (b != null) c.Banner = b;
-            }
+            try { c.Banner = banner; }
             catch (Exception ex) { IA.LogException("IAClan.Banner", ex); }
 
             try

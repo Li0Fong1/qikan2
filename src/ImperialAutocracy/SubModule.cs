@@ -39,6 +39,9 @@ namespace ImperialAutocracy
                 // 读档/开档都要清空幂等闸门，否则旧档的「今天已结算」会挡住新档。
                 IATick.ResetAll();
                 ImperialCourtBehavior.ResetSessionLocks();
+                // 上一个战役的人选缓存里存着旧 Campaign 的 Hero/Settlement，必须清掉。
+                IAPick.Invalidate();
+                IAInstitutionBehavior.InvalidateJx();
 
                 starter.AddBehavior(new ImperialCourtBehavior());
                 IA.Log("ImperialCourtBehavior registered. (via " + source + ")");
@@ -48,6 +51,8 @@ namespace ImperialAutocracy
                 IA.Log("ImperialDynastyBehavior registered. (via " + source + ")");
                 starter.AddBehavior(new ImperialCabinetBehavior());
                 IA.Log("ImperialCabinetBehavior registered. (via " + source + ")");
+                starter.AddBehavior(new IAInstitutionBehavior());
+                IA.Log("IAInstitutionBehavior registered. (via " + source + ")");
 
                 // 规则覆写：玩家家族同伴上限 108（每次读档/开新档都要重新安装，因为 Campaign.Models 会重建）。
                 IAGameRules.Install();
