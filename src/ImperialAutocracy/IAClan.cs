@@ -731,13 +731,31 @@ namespace ImperialAutocracy
 
             // 无队家人落位：在世成年、无队伍、不在牢、不作总督的族人，
             // 一律配一支家族队伍落到地图上，杜绝「名存实亡」的失踪状态。
+            // 扫描面双保险：引擎的 AllAliveHeroes 漏掉「未生成/流亡」状态的族人，
+            // 故再扫一遍 Clan.Heroes（族谱名单），两处并集才是完整的家人。
             int placed = 0;
             try
             {
-                foreach (Hero h in Hero.AllAliveHeroes)
+                var scanned = new HashSet<Hero>();
+                var candidates = new List<Hero>();
+                try
                 {
-                    if (h == null || h == p) continue;
-                    if (h.Clan != p.Clan) continue;
+                    foreach (Hero h in Hero.AllAliveHeroes)
+                        if (h != null && h != p && h.Clan == p.Clan && scanned.Add(h)) candidates.Add(h);
+                }
+                catch (Exception ex) { IA.LogException("IAClan.RepairAll.place.all", ex); }
+                try
+                {
+                    foreach (Hero h in p.Clan.Heroes)
+                        if (h != null && h != p && h.Clan == p.Clan && scanned.Add(h)) candidates.Add(h);
+                }
+                catch (Exception ex) { IA.LogException("IAClan.RepairAll.place.clan", ex); }
+
+                System.Reflection.FieldInfo stateFi = typeof(Hero).GetField("_heroState",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+                foreach (Hero h in candidates)
+                {
                     if (h.Age < 18f) continue;
                     try { if (h.PartyBelongedTo != null) continue; } catch { continue; }
                     try { if (h.IsPrisoner) continue; } catch { }
@@ -749,6 +767,19 @@ namespace ImperialAutocracy
                     }
                     catch { }
                     if (isGov) continue;
+
+                    // 未生成/流亡/旅行等非活跃状态先扶正为活跃，再落位。
+                    try
+                    {
+                        object st = stateFi != null ? stateFi.GetValue(h) : null;
+                        int stv = st is int ? (int)st : Convert.ToInt32(st);
+                        if (stv != 1)   // 1 = CharacterStates.Active
+                        {
+                            h.ChangeState(Hero.CharacterStates.Active);
+                            IA.Log("IAClan: state of " + CleanName(h) + " was " + stv + ", set active.");
+                        }
+                    }
+                    catch (Exception ex) { IA.LogException("IAClan.RepairAll.place.state " + CleanName(h), ex); }
 
                     Settlement home = FeoffOf(h);
                     if (home == null)
