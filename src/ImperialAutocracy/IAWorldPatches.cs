@@ -57,14 +57,17 @@ namespace ImperialAutocracy
                 XmlNode sn = node.ParentNode?.ParentNode;
                 if (sn == null) return;
 
-                if (__instance.OwnerClan == null)
+                // 每一步单独兜住：反序列化当刻对象只填了一半，某一步拿到空值不该拖累后面几步。
+                Step("owner", () =>
                 {
+                    if (__instance.OwnerClan != null) return;
                     Clan c = objectManager.ReadObjectReferenceFromXml<Clan>("owner", sn);
                     if (c == null) c = NearestClan(s);
                     if (c != null) __instance.OwnerClan = c;
-                }
-                if (__instance.Buildings.Count == 0)
+                });
+                Step("buildings", () =>
                 {
+                    if (__instance.Buildings == null || __instance.Buildings.Count != 0) return;
                     foreach (XmlNode b in node.SelectNodes("Buildings/Building"))
                     {
                         string bid = b.Attributes?["id"]?.Value;
@@ -79,9 +82,15 @@ namespace ImperialAutocracy
                     if (float.TryParse(sn.Attributes?["prosperity"]?.Value, out prosperity))
                         __instance.Prosperity = prosperity;
                     __instance.FoodStocks = Math.Max(__instance.FoodStocks, 600f);
-                }
+                });
             }
-            catch (Exception ex) { IA.Log("WorldPatches.Town: " + ex); }
+            catch (Exception ex) { IA.Log("WorldPatches.Town: " + ex.Message); }
+        }
+
+        private static void Step(string what, Action a)
+        {
+            try { a(); }
+            catch (Exception ex) { IA.Log("WorldPatches." + what + ": " + ex.Message); }
         }
 
         private static void VillagePostfix(Village __instance, MBObjectManager objectManager, XmlNode node)
@@ -92,27 +101,25 @@ namespace ImperialAutocracy
                 if (__instance == null || node == null) return;
                 Settlement s = __instance.Settlement;
                 if (s == null || !IsNew(s.StringId)) return;
-                if (__instance.Hearth <= 0f)
+                Step("village.hearth", () =>
                 {
+                    if (__instance.Hearth > 0f) return;
                     int hearth;
                     if (int.TryParse(node.Attributes?["hearth"]?.Value, out hearth)) __instance.Hearth = hearth;
-                }
-                if (__instance.Bound == null)
+                });
+                Step("village.bound", () =>
                 {
+                    if (__instance.Bound != null) return;
                     string bid = node.Attributes?["bound"]?.Value;
-                    if (!string.IsNullOrEmpty(bid))
-                    {
-                        bid = bid.Replace("Settlement.", "");
-                        Settlement bound = Settlement.Find(bid);
-                        if (bound != null && bound.Town != null && BoundField != null && AddBoundVillage != null)
-                        {
-                            BoundField.SetValue(__instance, bound);
-                            AddBoundVillage.Invoke(bound.Town, new object[] { __instance });
-                        }
-                    }
-                }
+                    if (string.IsNullOrEmpty(bid)) return;
+                    bid = bid.Replace("Settlement.", "");
+                    Settlement bound = Settlement.Find(bid);
+                    if (bound == null || bound.Town == null || BoundField == null || AddBoundVillage == null) return;
+                    BoundField.SetValue(__instance, bound);
+                    AddBoundVillage.Invoke(bound.Town, new object[] { __instance });
+                });
             }
-            catch (Exception ex) { IA.Log("WorldPatches.Village: " + ex); }
+            catch (Exception ex) { IA.Log("WorldPatches.Village: " + ex.Message); }
         }
 
         private static bool IsNew(string id)
