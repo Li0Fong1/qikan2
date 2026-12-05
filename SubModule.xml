@@ -2,7 +2,7 @@
 <Module>
   <Name value="Imperial Autocracy" />
   <Id value="ImperialAutocracy" />
-  <Version value="v2.1.1" />
+  <Version value="v2.2.0" />
   <SingleplayerModule value="true" />
   <MultiplayerModule value="false" />
   <ModuleCategory value="Singleplayer" />
@@ -19,5 +19,13 @@
       </Tags>
     </SubModule>
   </SubModules>
-  <Xmls />
+  <Xmls>
+    <XmlNode>
+      <XmlName id="Settlements" path="settlements" />
+      <IncludedGameTypes>
+        <GameType value="Campaign" />
+        <GameType value="CampaignStoryMode" />
+      </IncludedGameTypes>
+    </XmlNode>
+  </Xmls>
 </Module>

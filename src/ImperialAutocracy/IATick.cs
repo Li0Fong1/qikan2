@@ -19,6 +19,12 @@ namespace ImperialAutocracy
         private static readonly Dictionary<string, int> LastDay = new Dictionary<string, int>();
         private static readonly Dictionary<string, float> LastNotifyAt = new Dictionary<string, float>();
 
+        // 单调时钟：Environment.TickCount 是 int，约 24.85 天回绕一次变负数，
+        // 回绕当天所有节流都会误判成「刚触发过」，提示会整片消失。用 Stopwatch 不受影响。
+        private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+
+        internal static float NowSeconds { get { return (float)Clock.Elapsed.TotalSeconds; } }
+
         internal static int Today
         {
             get
@@ -54,7 +60,7 @@ namespace ImperialAutocracy
         internal static bool Throttle(string key, float seconds)
         {
             if (string.IsNullOrEmpty(key)) return true;
-            float now = Environment.TickCount / 1000f;
+            float now = NowSeconds;
             float last;
             if (LastNotifyAt.TryGetValue(key, out last) && now - last < seconds) return false;
             LastNotifyAt[key] = now;

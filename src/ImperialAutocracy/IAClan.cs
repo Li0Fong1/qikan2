@@ -87,6 +87,47 @@ namespace ImperialAutocracy
         // ------------------------------------------------------------------
 
         /// <summary>
+        /// 安全改族：先摘玩家伙伴契（若有），再赋值 Clan。
+        /// Hero.Clan 的 getter 是 CompanionOf ?? _clan，
+        /// 如果此人仍挂伙伴契，直接赋值 Clan 外部读到的族属不会变。
+        /// 本方法在赋值前自动调用 DetachFromPlayer 兜底。
+        ///
+        /// 注：新建英雄/新生儿/刚死亡复活者通常没有伙伴契，直接赋值也是安全的，
+        /// 但统一走此方法可以避免"未来某人加了 AddCompanionAction 之后 Clan getter 突然读错"。
+        /// </summary>
+        internal static void SafeChangeClan(Hero h, Clan target)
+        {
+            if (h == null || target == null) return;
+            // 伙伴不入宗籍：家族只收家人亲戚。目标是玩家本家且此人仍是伙伴时，
+            // 拒绝并入（不摘契、不改族），伙伴继续留在伙伴名册。
+            if (IsCompanion(h) && IA.Player != null && target == IA.Player.Clan)
+            {
+                IA.Log("IAClan.SafeChangeClan: refuse companion " + CleanName(h) + " into player family");
+                return;
+            }
+            try
+            {
+                // 若此人仍挂玩家伙伴契，先摘掉（防止 Clan getter 读到旧伙伴族）
+                if (h.CompanionOf != null) DetachFromPlayer(h);
+                // 再赋 Clan —— 引擎 setter 会更新 Clan.Heroes/Clan.Companions 集合
+                MoveClan(h, target);
+            }
+            catch (Exception ex) { IA.LogException("IAClan.SafeChangeClan", ex); }
+        }
+
+        /// <summary>
+        /// 成婚入宗：配偶虽是伙伴，也先解契再正式入族。
+        /// 这是「伙伴不入宗」规则唯一的例外——成婚即算亲戚。
+        /// </summary>
+        internal static void JoinFamilyByMarriage(Hero h)
+        {
+            Hero p = IA.Player;
+            if (h == null || p == null || p.Clan == null) return;
+            try { if (h.CompanionOf != null) DetachFromPlayer(h); } catch { }
+            MoveClan(h, p.Clan);
+        }
+
+        /// <summary>
         /// 把某人彻底从玩家身边摘出去：解伙伴身份、退玩家队伍、卸领地总管。
         /// 必须在改 <c>Hero.Clan</c> 之前调用（见类注释第 2 条）。
         /// </summary>
@@ -140,10 +181,44 @@ namespace ImperialAutocracy
         // 宗藩：同族封藩（藩王不离宗，封疆仍隶本家）
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// 安全改宗族。引擎的 Clan.Heroes 是缓存表（_heroesCache 等），
+        /// 直接 h.Clan = c 不会同步新旧两家的缓存，旧族仍枚举到此人、新族查不到，
+        /// 于是日结把同一人算两遍。这里改完宗族后调用引擎自己的增删回调刷新缓存。
+        /// </summary>
+        internal static void MoveClan(Hero h, Clan c)
+        {
+            if (h == null || c == null || h.Clan == c) return;
+            Clan from = h.Clan;
+            try { h.Clan = c; }
+            catch (Exception ex) { IA.LogException("IAClan.MoveClan.set", ex); return; }
+            try { CallClanCache(from, "OnHeroRemoved", h); } catch { }
+            try { CallClanCache(c, "OnHeroAdded", h); } catch { }
+        }
+
+        private static void CallClanCache(Clan c, string method, Hero h)
+        {
+            if (c == null || h == null) return;
+            MethodInfo m = typeof(Clan).GetMethod(method,
+                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            if (m != null) m.Invoke(c, new object[] { h });
+        }
+
+        /// <summary>
+        /// 是否为伙伴（含游荡伙伴）。引擎 Hero.Clan 的 getter 是 CompanionOf ?? _clan，
+        /// 伙伴会被「看起来」属于本家，所以宗籍判断必须先排除伙伴：
+        /// 家族只装家人亲戚，伙伴是伙伴。
+        /// </summary>
+        internal static bool IsCompanion(Hero h)
+        {
+            if (h == null) return false;
+            try { return h.CompanionOf != null; } catch { return false; }
+        }
+
         internal static bool InFamily(Hero h)
         {
             Hero p = IA.Player;
-            return h != null && p != null && p.Clan != null && h.Clan == p.Clan;
+            return h != null && p != null && p.Clan != null && !IsCompanion(h) && h.Clan == p.Clan;
         }
 
         /// <summary>
@@ -154,8 +229,10 @@ namespace ImperialAutocracy
         {
             if (p == null) p = IA.Player;
             if (h == null || p == null || p.Clan == null) return false;
+            // 伙伴不入宗籍：家族只收家人亲戚，伙伴另有伙伴名册。
+            if (IsCompanion(h)) return false;
             if (h.Clan == p.Clan) return true;
-            if (h.Clan == null || h.IsWanderer) return true;
+            if (h.Clan == null) return true;
             // 外臣一律可封：册封时其全族归宗，不拆家、不弃人。
             return h.Clan.Kingdom == null || h.Clan.Kingdom == p.Clan.Kingdom;
         }
@@ -198,7 +275,7 @@ namespace ImperialAutocracy
             {
                 foreach (Hero h in p.Clan.Heroes)
                 {
-                    if (h == null || h == p || !IA.IsAliveAndActive(h)) continue;
+                    if (h == null || h == p || IsCompanion(h) || !IA.IsAliveAndActive(h)) continue;
                     if (string.IsNullOrEmpty(IA.GetMeta(h, MetaFief))) continue;
                     list.Add(h);
                 }
@@ -220,7 +297,7 @@ namespace ImperialAutocracy
             try
             {
                 foreach (Hero h in c.Heroes)
-                    if (h != null && IA.IsAliveAndActive(h) && h.Age >= 18f && !h.IsDisabled) n++;
+                    if (h != null && !IsCompanion(h) && IA.IsAliveAndActive(h) && h.Age >= 18f && !h.IsDisabled) n++;
             }
             catch { }
             return n;
@@ -242,8 +319,244 @@ namespace ImperialAutocracy
             try { _partySetter.Invoke(h, new object[] { mp }); }
             catch (Exception ex) { IA.LogException("IAClan.SetPartyOf " + CleanName(h), ex); }
         }
-        private static readonly object DeathMarkNone = DeathMarkPi != null && DeathMarkPi.PropertyType != null
-            ? Enum.ToObject(DeathMarkPi.PropertyType, 0) : null;
+
+        // ------------------------------------------------------------------
+        // 亡者复活后的字段自愈（OnDeath 置空的全部六项）。
+        //
+        // 引擎 Hero.OnDeath 会把以下字段全部置 null（经 IL 逐条核实）：
+        //   _heroSkills            PropertyOwner<SkillObject>
+        //   _heroPerks             PropertyOwner<PerkObject>
+        //   _heroTraits            PropertyOwner<TraitObject>
+        //   _characterAttributes   PropertyOwner<CharacterAttribute>
+        //   _heroDeveloper         HeroDeveloper（构造函数非公开）
+        //   VolunteerTypes         CharacterObject[6]（公开字段）
+        //
+        // 读取侧的 GetSkillValue/GetPerkValue/GetTraitLevel 有 null 保护（返回 0），
+        // 但写入侧没有：
+        //   - HeroDeveloper 升技能 → Hero.SetSkillValue → _heroSkills.SetPropertyValue（无保护）；
+        //   - 复活者带队进城募兵 → DefaultSkillLevelingManager.OnTroopRecruited
+        //     → hero.HeroDeveloper.AddSkillXp（无保护）。
+        // 因此复活（ChangeState(Active)）后必须按 Hero..ctor 的原样全部重建，缺一即崩。
+        // ------------------------------------------------------------------
+        private static readonly FieldInfo _heroSkillsFi = typeof(Hero).GetField("_heroSkills",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly FieldInfo _heroPerksFi = typeof(Hero).GetField("_heroPerks",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly FieldInfo _heroTraitsFi = typeof(Hero).GetField("_heroTraits",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly FieldInfo _characterAttributesFi = typeof(Hero).GetField("_characterAttributes",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly FieldInfo _heroDeveloperFi = typeof(Hero).GetField("_heroDeveloper",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly FieldInfo _volunteerTypesFi = typeof(Hero).GetField("VolunteerTypes",
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly Type _heroDeveloperType =
+            Type.GetType("TaleWorlds.CampaignSystem.CharacterDevelopment.HeroDeveloper, TaleWorlds.CampaignSystem");
+        private static readonly ConstructorInfo _heroDeveloperCtor = _heroDeveloperType?
+            .GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public,
+                null, new[] { typeof(Hero) }, null);
+        // 注意（2026-11-30 实测纠正）：OnDeath 确实把三套装备 backing field 置 null，
+        // 但 get_BattleEquipment/CivilianEquipment/StealthEquipment 均有引擎 fallback
+        // （DeadBattleEquipment / DeadCivilianEquipment / DefaultStealthEquipment），不会 NRE。
+        // 且 normal storage 里绝大多数英雄的装备 backing field 本就是 null（由 template 动态取），
+        // 10:30 实测对 1532 人调 ResetEquipments 造成大量 NRE 且丢失定制装备——已撤销，不再碰装备。
+
+        /// <summary>按 Hero..ctor 原样重建 OnDeath 置空的字段；只补缺的，不动健在的。返回是否补过。</summary>
+        private static bool RestoreDeathFields(Hero h)
+        {
+            if (h == null || _heroDeveloperCtor == null) return false;
+            bool fixedAny = false;
+            try
+            {
+                void Ensure(FieldInfo fi, Func<object> make, string label)
+                {
+                    if (fi == null) return;
+                    try
+                    {
+                        if (fi.GetValue(h) != null) return;
+                        object v = make();
+                        if (v == null) return;
+                        fi.SetValue(h, v);
+                        IA.Log("IAClan: restored Hero." + label + " for " + CleanName(h));
+                        fixedAny = true;
+                    }
+                    catch (Exception ex) { IA.LogException("IAClan.RestoreDeathFields." + label + " " + CleanName(h), ex); }
+                }
+                Ensure(_heroSkillsFi, () => Activator.CreateInstance(typeof(PropertyOwner<SkillObject>)), "skills");
+                Ensure(_heroPerksFi, () => Activator.CreateInstance(typeof(PropertyOwner<TaleWorlds.CampaignSystem.CharacterDevelopment.PerkObject>)), "perks");
+                Ensure(_heroTraitsFi, () => Activator.CreateInstance(typeof(PropertyOwner<TaleWorlds.CampaignSystem.CharacterDevelopment.TraitObject>)), "traits");
+                Ensure(_characterAttributesFi, () => Activator.CreateInstance(typeof(PropertyOwner<CharacterAttribute>)), "attributes");
+                Ensure(_heroDeveloperFi, () => _heroDeveloperCtor.Invoke(new object[] { h }), "developer");
+                Ensure(_volunteerTypesFi, () => new CharacterObject[6], "volunteers");
+            }
+            catch (Exception ex) { IA.LogException("IAClan.RestoreDeathFields " + CleanName(h), ex); }
+            return fixedAny;
+        }
+
+        /// <summary>全图扫描：带队主将（含生死状态不明者）+ 全体在世领主，缺亡者字段的逐一重建。</summary>
+        internal static int HealHeroDevelopers()
+        {
+            int n = 0;
+            try
+            {
+                var seen = new HashSet<Hero>();
+                foreach (MobileParty mp in MobileParty.All)
+                {
+                    Hero lead = null;
+                    try { lead = mp == null ? null : mp.LeaderHero; } catch { }
+                    if (lead == null || !seen.Add(lead)) continue;
+                    if (RestoreDeathFields(lead)) n++;
+                }
+                // 家族在世成员也扫一遍：复活者暂未带队同样要补，防其后受兵立军。
+                try
+                {
+                    foreach (Hero h in Hero.AllAliveHeroes)
+                        if (h != null && seen.Add(h) && RestoreDeathFields(h)) n++;
+                }
+                catch (Exception ex) { IA.LogException("IAClan.HealDev.alive", ex); }
+            }
+            catch (Exception ex) { IA.LogException("IAClan.HealHeroDevelopers", ex); }
+            return n;
+        }
+
+        // ------------------------------------------------------------------
+        // 伙伴契约（CompanionOf）静默清理。
+        //
+        // 引擎的 AddCompanionAction/RemoveCompanionAction 会派发 OnCompanionRemoved，
+        // 其中 SandBox.CompanionDismissCampaignBehavior 在读取过期会话 Agent 时有原生 NRE：
+        // 一旦它抛出，派发中断，排在它后面的 Clan.OnCompanionRemoved
+        // （负责 _companionsCache.Remove + OnHeroRemoved）就被跳过——
+        // 英雄从此残留在家族的 _companionsCache 脏缓存里，「家族」界面一开就崩。
+        // 因此本 Mod 一律不走这两个动作，改用反射静默清引用，不派发任何事件。
+        // ------------------------------------------------------------------
+        private static readonly System.Reflection.FieldInfo _companionsCacheFi = typeof(Clan).GetField("_companionsCache",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private static readonly System.Reflection.MethodInfo _companionOfSetter =
+            typeof(Hero).GetProperty("CompanionOf",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)?.GetSetMethod(true);
+
+        /// <summary>静默摘除伙伴契约：清 Hero.CompanionOf 并同步从族缓存移除，不触发引擎事件。</summary>
+        private static void ClearCompanionOf(Hero h)
+        {
+            if (h == null) return;
+            try
+            {
+                Clan co = h.CompanionOf;
+                if (co == null) return;
+                if (_companionOfSetter != null) _companionOfSetter.Invoke(h, new object[] { null });
+                if (_companionsCacheFi != null && co != null)
+                {
+                    var cache = _companionsCacheFi.GetValue(co) as System.Collections.IList;
+                    if (cache != null) cache.Remove(h);
+                }
+                IA.Log("IAClan: companion bond of " + CleanName(h) + " silently cleared (no engine events).");
+            }
+            catch (Exception ex) { IA.LogException("IAClan.ClearCompanionOf " + CleanName(h), ex); }
+        }
+
+        /// <summary>
+        /// 伙伴缓存自愈：
+        ///   a) 全图各族 _companionsCache 里 CompanionOf 不指向本族的残留项清除
+        ///      （旧版召回打断引擎簿记留下的脏条目，会让「家族」界面崩溃）；
+        ///   b) 皇族成员（玩家儿女）一律摘除伙伴契约——宗室亲王不当游荡伙伴。
+        /// 返回清理条数。
+        /// </summary>
+        private static int HealCompanionCaches(Hero p)
+        {
+            int fixedC = 0;
+            try
+            {
+                if (_companionsCacheFi == null) return 0;
+                foreach (Clan c in Clan.All)
+                {
+                    if (c == null) continue;
+                    var cache = _companionsCacheFi.GetValue(c) as System.Collections.IEnumerable;
+                    if (cache == null) continue;
+                    var snapshot = new List<Hero>();
+                    foreach (Hero h in cache) if (h != null) snapshot.Add(h);
+                    foreach (Hero h in snapshot)
+                    {
+                        Clan co = null;
+                        try { co = h.CompanionOf; } catch { }
+                        if (co != c)
+                        {
+                            var cacheList = _companionsCacheFi.GetValue(c) as System.Collections.IList;
+                            if (cacheList != null && cacheList.Contains(h))
+                            {
+                                cacheList.Remove(h);
+                                fixedC++;
+                                IA.Log("IAClan: stale companion cache entry removed — " + CleanName(h) + " not a companion of " + (c.Name != null ? c.Name.ToString() : c.StringId));
+                            }
+                        }
+                    }
+                }
+                // 皇族成员摘契（宗室不是游荡伙伴）。正常招募的流浪者（Occupation.Wanderer）
+                // 是玩家的正经伙伴，保留契约不动。
+                if (p != null && p.Clan != null)
+                {
+                    var seen = new HashSet<Hero>();
+                    var members = new List<Hero>();
+                    try { foreach (Hero k in p.Children) if (k != null && seen.Add(k)) members.Add(k); } catch { }
+                    try { foreach (Hero h in p.Clan.Heroes) if (h != null && seen.Add(h)) members.Add(h); } catch { }
+                    foreach (Hero h in members)
+                    {
+                        try
+                        {
+                            if (h == p || h.CompanionOf == null) continue;
+                            // 只给真正的血亲/配偶摘契（防止皇族被当成游荡伙伴）。
+                            // 伙伴与门客的契约必须保留：旧版这里按 Clan.Heroes 全量摘契，
+                            // 等于把伙伴、进士、门客统统并进了家族。
+                            bool blood = false;
+                            try { blood = h.Father == p || h.Mother == p || h.Spouse == p; } catch { }
+                            if (!blood) continue;
+                            ClearCompanionOf(h);
+                            fixedC++;
+                        }
+                        catch (Exception ex) { IA.LogException("IAClan.HealCompanion.family " + CleanName(h), ex); }
+                    }
+                }
+                // 无族领主自愈：旧版册封把流浪者摘成无族之人（Clan=null 但挂着藩镇标记）。
+                // 无族领主会让引擎传送/结算/界面一路空引用。凡有藩镇或藩王标记者，一律收回归宗。
+                try
+                {
+                    foreach (Hero h in Hero.AllAliveHeroes)
+                    {
+                        if (h == null || !h.IsAlive) continue;
+                        Clan hc = null;
+                        try { hc = h.Clan; } catch { }
+                        if (hc != null) continue;
+                        bool wasVassal = false;
+                        try { wasVassal = !string.IsNullOrEmpty(IA.GetMeta(h, MetaFief)) || IA.HasFlag(h, FlagVassal); } catch { }
+                        if (!wasVassal) continue;
+                        try
+                        {
+                            if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord);
+                            MoveClan(h, p.Clan);
+                            fixedC++;
+                            IA.Log("IAClan: clanless lord " + CleanName(h) + " re-adopted into family.");
+                        }
+                        catch (Exception ex) { IA.LogException("IAClan.HealClanless " + CleanName(h), ex); }
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IAClan.HealClanless", ex); }
+            }
+            catch (Exception ex) { IA.LogException("IAClan.HealCompanionCaches", ex); }
+            return fixedC;
+        }
+
+        // 静态初始化器里任何异常都会升级成 TypeInitializationException、令整个 IAClan 不可用，
+        // 必须吞掉；拿不到零值只意味着清标记功能降级，不影响其它自愈。
+        private static readonly object DeathMarkNone = MakeDeathMarkNone();
+        private static object MakeDeathMarkNone()
+        {
+            try
+            {
+                if (DeathMarkPi != null && DeathMarkPi.PropertyType != null && DeathMarkPi.PropertyType.IsEnum)
+                    return Enum.ToObject(DeathMarkPi.PropertyType, 0);
+            }
+            catch { }
+            return null;
+        }
 
         /// <summary>
         /// 清除引擎死亡标记：死亡是「先 AddDeathMark、每日结算再处死」的两段式流程，
@@ -296,7 +609,7 @@ namespace ImperialAutocracy
                 {
                     DetachFromPlayer(h);
                     if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord);
-                    h.Clan = p.Clan;
+                    MoveClan(h, p.Clan);
                     // 他的队伍原来挂在旧藩国名下，旧族即将销毁：务必先改归属，
                     // 否则读档时这支队会指向一个已不存在的家族（领主 tick 取空族长即崩）。
                     try
@@ -352,34 +665,45 @@ namespace ImperialAutocracy
             if (p == null || p.Clan == null) { reason = "尚无宗籍"; return false; }
             if (h == null || !IA.IsAliveAndActive(h)) { reason = "此人已不在"; return false; }
             if (s == null || !s.IsFortification) { reason = "此地不可封"; return false; }
+            // 一藩一主：同一座城不能同时封给两位藩王，否则食邑双领、总督互夺。
+            Hero holder = LordOfFief(s);
+            if (holder != null && holder != h)
+            {
+                reason = "此地已封 " + IARanks.Name(holder);
+                return false;
+            }
             if (h.Age < 18f) { reason = "未成年"; return false; }
             if (h == p) { reason = "朕躬不封"; return false; }
 
+            // 0) 先罢旧职再封藩：一人一藩一职。旧版不摘中央/地方/职官志任命，
+            //    实机出现「藩王 + 户部尚书 + 郡守」「藩王 + 县丞」双封，
+            //    且守令的 Governor 同步会把他从藩镇调到任所，导致「未领州事」。
+            //    这里用专门的藩王卸职出口：保留军阶/权望/队伍，只摘朝职与任所。
+            StripVassalCivilConflicts(h);
+
             Clan fam = p.Clan;
 
-            // 1) 归宗：伙伴/在野/外臣一并收入本家；外臣须<b>全族归宗</b>，
-            //    不拆散别人家，也不留任何人在旧族（引擎销族会杀人）。
-            if (h.Clan != fam)
+            // 1) 归宗：先摘净旧绑定，再保证此人必有宗籍。
+            //    关键坑：流浪者（游荡伙伴）的 Hero.Clan getter = CompanionOf ?? _clan，
+            //    他挂着玩家家族的伙伴契时 getter 会「假装」本家子弟；摘契之后 _clan
+            //    仍是 null——若不补归宗，他就成了无族领主，引擎传送/结算一路空引用。
+            //    所以此处必须以「摘契之后」的族属为准判断，而不是摘契之前。
+            Clan old = h.Clan;                     // 摘契前的「表面」族属（可能来自伙伴契）
+            try
             {
-                Clan old = h.Clan;
-                try
+                DetachFromPlayer(h);
+                if (h.Clan != fam)                 // 摘契后的真实族属
                 {
-                    DetachFromPlayer(h);
                     if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord);
-                    h.Clan = fam;                      // setter 会走 OnLordRemoved / OnLordAdded
-                    if (old != null && old != fam) AbsorbClan(old, p);
-                }
-                catch (Exception ex)
-                {
-                    IA.LogException("IAClan.KinEnfeoff.join", ex);
-                    reason = "归宗失败：" + ex.GetType().Name;
-                    return false;
+                    MoveClan(h, fam);
+                    if (old != null && old != fam && old != h.Clan) AbsorbClan(old, p);
                 }
             }
-            else
+            catch (Exception ex)
             {
-                // 本家子弟：从御营名册里移出，才能出镇。
-                DetachFromPlayer(h);
+                IA.LogException("IAClan.KinEnfeoff.join", ex);
+                reason = "归宗失败：" + ex.GetType().Name;
+                return false;
             }
 
             // 2) 地归本家：若地在外族手里（御笔夺封），直接夺入本家。
@@ -525,7 +849,7 @@ namespace ImperialAutocracy
             catch (Exception ex) { IA.LogException("IAClan.Home", ex); }
 
             // 先入族再立长：族长不属于本家族的话，引擎的领主 tick 会取到空族长。
-            try { h.Clan = c; }
+            try { MoveClan(h, c); }
             catch (Exception ex) { IA.LogException("IAClan.SetClan", ex); }
             try { c.SetLeader(h); }
             catch (Exception ex) { IA.LogException("IAClan.SetLeader", ex); }
@@ -603,16 +927,55 @@ namespace ImperialAutocracy
         {
             try
             {
-                const int Target = 36;
+                if (party == null || party == MobileParty.MainParty) return;   // 玩家队伍绝不自动补兵
+                // 兵额不再一刀切 36 人：按藩王爵位与食邑规模给养。
+                // 大城藩王可养百余兵，小堡藩王数十兵，各镇实力有差，封藩才有意义。
+                int target = 40;
+                int rank = 0;
+                Settlement fief = null;
+                Hero lord = null;
+                try
+                {
+                    lord = party.LeaderHero;
+                    rank = lord != null ? IARanks.LevelOf(lord) : 0;
+                    fief = lord != null ? FeoffOf(lord) : null;
+                }
+                catch { }
+                // 藩王久任，统御/管理自当渐长；否则新建领主的队伍上限只有 36，
+                // 封再大的城也只能带 36 人，封藩在军事上毫无意义。
+                try
+                {
+                    if (lord != null)
+                    {
+                        int req = 80 + rank * 20;
+                        if (lord.GetSkillValue(DefaultSkills.Steward) < req)
+                            lord.SetSkillValue(DefaultSkills.Steward, req);
+                        if (lord.GetSkillValue(DefaultSkills.Leadership) < req)
+                            lord.SetSkillValue(DefaultSkills.Leadership, req);
+                    }
+                }
+                catch { }
+                float prosperity = 0f;
+                try { if (fief != null && fief.Town != null) prosperity = fief.Town.Prosperity; } catch { }
+                target += (int)(prosperity / 40f) + rank * 15;
+                if (fief != null && fief.IsCastle) target = target * 70 / 100;
+                if (target < 40) target = 40;
+                int cap = target;
+                try
+                {
+                    int lim = party.Party.PartySizeLimit;
+                    if (lim > 0) cap = Math.Min(cap, lim);
+                }
+                catch { }
                 int have = party.MemberRoster.TotalManCount;
-                if (have >= Target) return;
+                if (have >= cap) return;
 
                 CultureObject cult = c != null ? c.Culture : null;
                 CharacterObject basic = cult != null ? cult.BasicTroop : null;
                 if (basic == null && c != null) basic = c.BasicTroop;
                 CharacterObject elite = cult != null ? cult.EliteBasicTroop : null;
 
-                int need = Target - have;
+                int need = cap - have;
                 int eliteCount = elite != null ? need / 3 : 0;
                 int basicCount = need - eliteCount;
 
@@ -622,6 +985,30 @@ namespace ImperialAutocracy
                     party.MemberRoster.AddToCounts(elite, eliteCount, false, 0, 0, true, -1);
             }
             catch (Exception ex) { IA.LogException("IAClan.FillTroops", ex); }
+        }
+
+        /// <summary>日结：本族各领主队伍按爵位与食邑补足战损，避免满门藩军永远只有 36 人。</summary>
+        internal static int RefillClanParties()
+        {
+            return IA.Safe("IAClan.RefillClanParties", () =>
+            {
+                Hero p = IA.Player;
+                if (p == null || p.Clan == null) return 0;
+                int added = 0;
+                foreach (Hero h in Hero.AllAliveHeroes)
+                {
+                    if (h == null || h == p || h.Clan != p.Clan) continue;
+                    MobileParty mp = null;
+                    try { mp = h.PartyBelongedTo; } catch { }
+                    if (mp == null || mp == MobileParty.MainParty) continue;
+                    if (mp.LeaderHero != h) continue;   // 只补该领主自己统带的队伍
+                    int before = mp.MemberRoster != null ? mp.MemberRoster.TotalManCount : 0;
+                    FillTroops(mp, p.Clan);
+                    int after = mp.MemberRoster != null ? mp.MemberRoster.TotalManCount : 0;
+                    if (after > before) added += after - before;
+                }
+                return added;
+            }, 0);
         }
 
         private static Banner BuildBanner(CultureObject cult, Settlement fief)
@@ -700,6 +1087,51 @@ namespace ImperialAutocracy
         }
 
         /// <summary>
+        /// 旧档藩王多职清理：只摘朝职/地方任所，保留封地、藩籍、军阶与队伍。
+        /// 与 StripAllOfficials 不同，后者会剥军阶，藩王靠军阶统兵，不能走那条路。
+        /// </summary>
+        private static void StripVassalCivilConflicts(Hero h)
+        {
+            IA.Safe("IAClan.StripVassalCivil", () =>
+            {
+                if (h == null) return;
+                string[] keys = { "office2", "offcivil", "instpost", "bu", "buz", "dep", "jd",
+                                  "jdfu", "jdpg", "jy", "kcf", "kcarr", "kcg", "xunfu",
+                                  "xunfucarr", "xunfuday" };
+                bool dirty = false;
+                foreach (string k in keys)
+                    if (!string.IsNullOrEmpty(IA.GetMeta(h, k))) { IA.SetMeta(h, k, ""); dirty = true; }
+                if (!string.IsNullOrEmpty(IAOfficials.RoleOf(h)))
+                {
+                    IAOfficials.Dismiss(h, "封藩卸朝职");
+                    dirty = true;
+                }
+                Hero p = IA.Player;
+                string hid = h.StringId ?? "";
+                if (p != null && hid.Length > 0)
+                {
+                    foreach (var kv in IA.ReadMeta(p))
+                    {
+                        if (string.IsNullOrEmpty(kv.Value) || kv.Value != hid) continue;
+                        string k = kv.Key ?? "";
+                        if (k.StartsWith("post_", StringComparison.Ordinal) ||
+                            k.StartsWith("bu_", StringComparison.Ordinal) ||
+                            k.StartsWith("buz_", StringComparison.Ordinal) ||
+                            k.StartsWith("xunfu_", StringComparison.Ordinal) ||
+                            k.StartsWith("jx_", StringComparison.Ordinal))
+                        { IA.SetMeta(p, k, ""); dirty = true; }
+                    }
+                }
+                if (dirty)
+                {
+                    try { if (h.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOf(h); } catch { }
+                    IAPick.Invalidate();
+                    IA.Log("IAClan: 藩王 " + CleanName(h) + " 旧朝职已卸（保留藩镇与军阶）");
+                }
+            });
+        }
+
+        /// <summary>
         /// 读档自愈：
         ///   0) 本家亡者复活归宗——旧版销族误杀的儿女孙辈，一律复活送回本家；
         ///   1) 旧制下误建的独立藩国一律<b>全族归宗</b>——人回本家、地回本家、空族销毁；
@@ -715,6 +1147,8 @@ namespace ImperialAutocracy
 
             int revived = ResurrectFamily(p);
             int rosterFixed = FixRoyalRoster(p);
+            int companionFixed = HealCompanionCaches(p);
+            int devsFixed = HealHeroDevelopers();
 
             int absorbed = 0;
             int fixedClans = 0;
@@ -777,6 +1211,11 @@ namespace ImperialAutocracy
 
                         if (h.PartyBelongedTo == MobileParty.MainParty) DetachFromPlayer(h);
                         if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord);
+
+                        // 旧档多职自愈：封藩前未摘朝职的存档里，藩王还兼着尚书/守令/佐贰。
+                        // 这里只清朝职键，不动 feoff/vassal/军阶/队伍。
+                        StripVassalCivilConflicts(h);
+
                         if (IAMil.Jie(h) <= 0) IAMil.SetJie(h, 1);   // 藩王必有假节，否则统兵上限为 0
                         if (h.PartyBelongedTo == null)
                         {
@@ -817,13 +1256,13 @@ namespace ImperialAutocracy
                 try
                 {
                     foreach (Hero h in Hero.AllAliveHeroes)
-                        if (h != null && h != p && h.Clan == p.Clan && scanned.Add(h)) candidates.Add(h);
+                        if (h != null && h != p && !IsCompanion(h) && h.Clan == p.Clan && scanned.Add(h)) candidates.Add(h);
                 }
                 catch (Exception ex) { IA.LogException("IAClan.RepairAll.place.all", ex); }
                 try
                 {
                     foreach (Hero h in p.Clan.Heroes)
-                        if (h != null && h != p && h.Clan == p.Clan && scanned.Add(h)) candidates.Add(h);
+                        if (h != null && h != p && !IsCompanion(h) && h.Clan == p.Clan && scanned.Add(h)) candidates.Add(h);
                 }
                 catch (Exception ex) { IA.LogException("IAClan.RepairAll.place.clan", ex); }
 
@@ -852,7 +1291,12 @@ namespace ImperialAutocracy
                         int stv = st is int ? (int)st : Convert.ToInt32(st);
                         if (stv != 1)   // 1 = CharacterStates.Active
                         {
+                            // 关键顺序：先补 OnDeath 置空的字段，再 ChangeState。
+                            // ChangeState 会同步派发 OnHeroActivated → Clan.OnHeroChangedState，
+                            // 引擎监听器会读 HeroDeveloper/属性/技能；若此时仍为 null 就在此处 NRE。
+                            RestoreDeathFields(h);
                             h.ChangeState(Hero.CharacterStates.Active);
+                            RestoreDeathFields(h);   // 激活后可能再次置空，补一次兜底
                             IA.Log("IAClan: state of " + CleanName(h) + " was " + stv + ", set active.");
                         }
                     }
@@ -879,17 +1323,19 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.place", ex); }
 
-            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || placed > 0 || rosterFixed > 0)
+            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || placed > 0 || rosterFixed > 0 || companionFixed > 0)
                 IA.Log("IAClan repair: " + revived + " family members resurrected, " +
                        absorbed + " old clans absorbed into family, " +
                        fixedClans + " clans normalized, " + restored + " feoff lords restored, " +
                        lapsed + " lapsed, " + placed + " idle lords placed, " +
-                       rosterFixed + " roster refs fixed.");
+                       rosterFixed + " roster refs fixed, " +
+                       companionFixed + " companion bonds/caches healed.");
         }
 
         /// <summary>
         /// 召回子嗣随驾：把所有在世成年儿女收回御营——削其藩镇、解散其队伍、
-        /// 结伙伴之契、收入玩家队伍名册，从此随驾同行。返回召回人数。
+        /// 静默摘除游荡伙伴之契（不走引擎动作，避免 OnCompanionRemoved 原生 NRE
+        /// 打断家族缓存簿记）、收入玩家队伍名册，从此随驾同行。返回召回人数。
         /// </summary>
         internal static int RecallChildren()
         {
@@ -899,12 +1345,9 @@ namespace ImperialAutocracy
             var kids = new List<Hero>();
             try { foreach (Hero k in p.Children) if (k != null && k.IsAlive) kids.Add(k); }
             catch (Exception ex) { IA.LogException("IAClan.Recall.scan", ex); }
-            try
-            {
-                foreach (Hero h in p.Clan.Heroes)
-                    if (h != null && h.IsAlive && h.Clan == p.Clan && !kids.Contains(h)) kids.Add(h);
-            }
-            catch (Exception ex) { IA.LogException("IAClan.Recall.scanclan", ex); }
+
+            // 只召回子嗣：旧版曾错误地把全族所有人都召回（包括节度使、藩王、大臣），
+            // 会解散其军团并摧毁军队，却不清官职键，形成「人已回御营、官位仍在、军队蒸发」。
 
             int n = 0;
             foreach (Hero h in kids)
@@ -931,9 +1374,10 @@ namespace ImperialAutocracy
                     }
                     catch (Exception ex) { IA.LogException("IAClan.Recall.party " + CleanName(h), ex); }
 
-                    // 3) 结伙伴之契；随后走引擎标准入队动作——它会把
-                    //    PartyBelongedTo、御营名册、事件一并同步好。绝不手动硬塞名册。
-                    try { AddCompanionAction.Apply(p.Clan, h); }
+                    // 3) 摘除游荡伙伴之契（静默，不派发引擎事件）；随后走引擎标准
+                    //    入队动作——它会把 PartyBelongedTo、御营名册、事件一并同步好。
+                    //    绝不手动硬塞名册。
+                    try { ClearCompanionOf(h); }
                     catch (Exception ex) { IA.LogException("IAClan.Recall.companion " + CleanName(h), ex); }
                     try { AddHeroToPartyAction.Apply(h, MobileParty.MainParty, false); }
                     catch (Exception ex) { IA.LogException("IAClan.Recall.join " + CleanName(h), ex); }
@@ -1041,17 +1485,42 @@ namespace ImperialAutocracy
                     catch { }
                     if (!kin) continue;
 
-                    try { h.ChangeState(Hero.CharacterStates.Active); }
-                    catch (Exception ex) { IA.LogException("IAClan.Resurrect.state " + CleanName(h), ex); continue; }
-                    ClearDeathMark(h);
+                    // 明正典刑者不得归宗：否则诏狱处斩的官员第二天又站起来，
+                    // 刑狱形同虚设，还会让玩家以为处决无效。
+                    if (IA.HasFlag(h, "executed"))
+                    {
+                        IA.Log("IAClan.Resurrect.skip " + CleanName(h) + " (executed by order)");
+                        continue;
+                    }
 
+                    // 安全阀：挂着队伍的「亡者」多半是同名英雄或状态异常对象，
+                    // 对其强激活会造成引擎双重簿记（OnHeroActivated 重复注册）——跳过。
+                    try
+                    {
+                        if (h.PartyBelongedTo != null)
+                        {
+                            IA.Log("IAClan.Resurrect.skip " + CleanName(h) + " (has party, state untouched)");
+                            continue;
+                        }
+                    }
+                    catch { }
+
+                    // 关键顺序（见 IL：ChangeState → OnHeroActivated → Clan.OnHeroChangedState）：
+                    // 必须先把 OnDeath 置空的字段补齐、清死亡标记、归宗到本家，再激活，
+                    // 否则引擎在 OnHeroActivated 里读 null 字段/向旧族派发事件而崩。
+                    RestoreDeathFields(h);
+                    ClearDeathMark(h);
                     if (h.Clan != p.Clan)
                     {
-                        try { h.Clan = p.Clan; }
+                        try { MoveClan(h, p.Clan); }
                         catch (Exception ex) { IA.LogException("IAClan.Resurrect.clan " + CleanName(h), ex); }
                     }
                     try { if (h.Occupation != Occupation.Lord) h.SetNewOccupation(Occupation.Lord); }
                     catch { }
+
+                    try { h.ChangeState(Hero.CharacterStates.Active); }
+                    catch (Exception ex) { IA.LogException("IAClan.Resurrect.state " + CleanName(h), ex); continue; }
+                    RestoreDeathFields(h);   // 激活回调可能再次置空，补一次兜底
 
                     IA.Log("IAClan: resurrected " + CleanName(h) + " back into family.");
                     n++;

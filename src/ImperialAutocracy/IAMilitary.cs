@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -103,7 +103,7 @@ namespace ImperialAutocracy
         /// </summary>
         internal static readonly string[] WuJieNames =
         {
-            "三班使臣", "诸司副使", "诸司使", "横行", "节度使", "使相（节度使·同平章事）",
+            "三班使臣", "诸司副使", "诸司使", "横行", "节度使", "使相",
         };
 
         private static readonly int[] WuJieMerit = { 0, 120, 400, 900, 1800, 3200 };
@@ -161,7 +161,12 @@ namespace ImperialAutocracy
         {
             int j = Jie(h);
             if (j <= 0) return 0;
-            return JieCap[j] + JunBonus[IAJunZhi.LevelOf(h)];
+            int cap = JieCap[j] + JunBonus[IAJunZhi.LevelOf(h)];
+            // 亲王开府建牙：亲王统兵上限额外 +800；郡公以上 +300。
+            int rk = IARanks.LevelOf(h);
+            if (rk >= 8) cap += 800;
+            else if (rk >= 6) cap += 300;
+            return cap;
         }
 
         internal static int TaskOf(Hero h)
@@ -202,6 +207,9 @@ namespace ImperialAutocracy
             if (h == null) return null;
             MobileParty mp = h.PartyBelongedTo;
             if (mp == null || mp.StringId == null) return null;
+            // 只认「亲自统率」之军：PartyBelongedTo 也可能指向被俘/随行的他人队伍，
+            // 若不校验 LeaderHero，会把俘获者或玩家队伍误当成他的本军。
+            if (mp.LeaderHero != h) return null;
             if (mp.StringId.StartsWith("ia_cmd_", StringComparison.Ordinal)) return mp;
 
             bool byFeoff = !string.IsNullOrEmpty(IA.GetMeta(h, IAClan.MetaFief)) ||
@@ -573,7 +581,6 @@ namespace ImperialAutocracy
                 }
                 IA.SetMeta(h, "army", NextArmyName());
                 IA.SetInt(h, "task", 0);
-                IA.SetInt(h, "born", IATick.Today);
                 string nm = MilName(h);
                 IA.Notify("授 " + IARanks.Name(h) + " 兵 " + want + "，立「" + nm + "」，授" + JieNames[jie] + "。");
                 Log("立" + nm + "：以" + IARanks.Name(h) + "为将，拨兵 " + want + "。");
@@ -691,6 +698,9 @@ namespace ImperialAutocracy
                 if (t < 0) t = 0;
                 if (t > 4) t = 4;
                 IA.SetInt(h, "task", t);
+                // 与 CycleTask 一致：写完军令立即下发引擎移动指令，否则要等下一次每小时纠偏。
+                MobileParty mp = PartyOf(h);
+                if (mp != null) ImperialWarAi.ApplyToParty(mp);
             });
         }
 
@@ -831,6 +841,53 @@ namespace ImperialAutocracy
             });
         }
 
+        /// <summary>皇恩赐节：免军功，仍须印信钱，兵权按节级上限提升。</summary>
+        internal static void GrantJieByGrace(Hero h, int level)
+        {
+            IA.Safe("Mil.GrantJieByGrace", () =>
+            {
+                Hero p = P;
+                if (h == null || p == null || level <= 0 || level > 5) return;
+                if (Jie(h) >= level) { IA.Notify(IARanks.Name(h) + "已持" + JieNames[Jie(h)] + "，无须再授。"); return; }
+                int cost = JieCost[level];
+                if (p.Gold < cost) { IA.Notify("赐节须 " + cost + " 金（印信仪仗），内库不足。"); return; }
+                p.ChangeHeroGold(-cost);
+                SetJie(h, level);
+                try { h.AddPower(3f * level); } catch { }
+                IAPolitics.BumpAuthority(2);
+                IAPolitics.BumpMom(IAPolitics.FacOf(h), 2);
+                IA.Notify("皇恩：赐 " + IARanks.Name(h) + " " + JieNames[level] + "，许领兵 " + CapOf(h) + "。");
+                Log("皇恩赐节：" + IARanks.Name(h) + " → " + JieNames[level] + "。");
+                IAPick.Invalidate();
+            });
+        }
+
+        /// <summary>皇恩赐兵：按其队伍上限补入精兵，满员即止，绝不越限。</summary>
+        internal static int GrantTroops(Hero h, int want)
+        {
+            return IA.Safe("Mil.GrantTroops", () =>
+            {
+                if (h == null || want <= 0) return 0;
+                MobileParty mp = h.PartyBelongedTo;
+                if (mp == null || mp.MemberRoster == null) { IA.Notify("其无独立队伍，无法赐兵。"); return 0; }
+                int cap = 0;
+                try { cap = mp.Party != null ? mp.Party.PartySizeLimit : 0; } catch { }
+                int men = 0;
+                try { men = mp.MemberRoster.TotalManCount; } catch { }
+                if (cap <= 0) cap = men + want;
+                int room = cap - men;
+                if (room <= 0) { IA.Notify("其军已满员，无法再赐兵。"); return 0; }
+                int n = Math.Min(want, room);
+                CharacterObject troop = null;
+                try { troop = h.Clan != null ? h.Clan.BasicTroop : null; } catch { }
+                if (troop == null) { IA.Notify("无合适兵源可拨。"); return 0; }
+                try { mp.MemberRoster.AddToCounts(troop, n); } catch { return 0; }
+                IA.Notify("皇恩：赐 " + IARanks.Name(h) + " 精兵 " + n + " 人。");
+                IAPick.Invalidate();
+                return n;
+            }, 0);
+        }
+
         /// <summary>夺节：兵权降一级，裁兵四成归池，怨望大涨。君主收兵权的正法。</summary>
         internal static void TakeJie(Hero h)
         {
@@ -839,13 +896,39 @@ namespace ImperialAutocracy
                 if (h == null) return;
                 int j = Jie(h);
                 if (j <= 0) { IA.Notify("此人本无节钺。"); return; }
-                SetJie(h, j - 1);
+                int nv = j - 1;
+                SetJie(h, nv);
+                if (nv <= 0)
+                {
+                    // 节钺尽夺（→0）：只清 cmdparty 不够——其队伍 id 带 ia_cmd_ 前缀，
+                    // 军府仍会认作在册，军权实际未收回。故一并清军号标记并解散该军，
+                    // 兵员归入兵源池，避免「无节而仍统兵」。
+                    IA.SetMeta(h, "cmdparty", "");
+                    IA.SetMeta(h, "army", "");
+                    IA.SetInt(h, "task", 0);
+                    int remain = 0;
+                    MobileParty mp = PartyOf(h);
+                    if (mp != null && mp != MobileParty.MainParty && mp.LeaderHero == h)
+                    {
+                        try { remain = mp.MemberRoster != null ? mp.MemberRoster.TotalManCount : 0; } catch { }
+                        try { DestroyPartyAction.Apply(mp.Party, mp); }
+                        catch (Exception ex) { IA.LogException("Mil.TakeJie.destroy", ex); }
+                        if (remain > 0) AddPool(remain);
+                    }
+                    IAPolitics.BumpAnger(IAPolitics.FacOf(h), 10);
+                    IAPolitics.BumpAuthority(2);
+                    IA.Notify("收 " + IARanks.Name(h) + " 节钺，尽夺兵权" +
+                              (remain > 0 ? "，兵 " + remain + " 归军府。" : "，其军已散。"));
+                    Log("夺节：" + IARanks.Name(h) + " " + JieNames[j] + " → 无节，裁 " + remain + "。");
+                    IAPick.Invalidate();
+                    return;
+                }
                 int cut = TrimTroops(h, 40);
                 IAPolitics.BumpAnger(IAPolitics.FacOf(h), 10);
                 IAPolitics.BumpAuthority(2);
-                IA.Notify("收 " + IARanks.Name(h) + " 节钺，改授" + JieNames[j - 1] +
+                IA.Notify("收 " + IARanks.Name(h) + " 节钺，改授" + JieNames[nv] +
                           (cut > 0 ? "，裁兵 " + cut + " 归军府。" : "。"));
-                Log("夺节：" + IARanks.Name(h) + " " + JieNames[j] + " → " + JieNames[j - 1] + "，裁 " + cut + "。");
+                Log("夺节：" + IARanks.Name(h) + " " + JieNames[j] + " → " + JieNames[nv] + "，裁 " + cut + "。");
                 IAPick.Invalidate();
             });
         }
@@ -938,6 +1021,45 @@ namespace ImperialAutocracy
             }, 0);
         }
 
+        /// <summary>
+        /// 军团账目对账：删掉已经不存在之军的军号/军令残键，并把兵源池收敛到上限。
+        /// 军府拨兵（-池）与夺节/裁兵（+池）本来就是双向记账，真正的失真来自
+        /// 队伍战殁或被引擎销毁后 army/cmdparty 仍留在档案里——这里每日一次清账。
+        /// </summary>
+        internal static void Reconcile()
+        {
+            IA.Safe("Mil.Reconcile", () =>
+            {
+                Hero p = P;
+                if (p == null) return;
+                int ghost = 0;
+                foreach (Hero h in Hero.AllAliveHeroes)
+                {
+                    if (h == null) continue;
+                    bool hasArmy = !string.IsNullOrEmpty(IA.GetMeta(h, "army"));
+                    bool hasCmd = !string.IsNullOrEmpty(IA.GetMeta(h, "cmdparty"));
+                    if (!hasArmy && !hasCmd) continue;
+                    if (IA.IsAliveAndActive(h) && PartyOf(h) != null) continue;   // 军仍在册，不动
+
+                    IA.SetMeta(h, "army", "");
+                    IA.SetMeta(h, "cmdparty", "");
+                    IA.SetInt(h, "task", 0);
+                    IA.SetMeta(p, "iawait_" + (h.StringId ?? ""), "");
+                    IA.SetFlag(h, "iaarmy", false);
+                    IA.SetFlag(h, "iaarmyl", false);
+                    IA.SetFlag(h, "iaarmygo", false);
+                    ghost++;
+                }
+                int cap = PoolCap();
+                if (Pool() > cap) SetPool(cap);
+                if (ghost > 0)
+                {
+                    IA.Log("Mil reconcile: cleared " + ghost + " ghost armies, pool=" + Pool() + "/" + cap);
+                    IAPick.Invalidate();
+                }
+            });
+        }
+
         internal static void DailyTick()
         {
             IA.Safe("Mil.DailyTick", () =>
@@ -946,7 +1068,10 @@ namespace ImperialAutocracy
                 Hero p = P;
                 if (p == null) return;
 
+                Reconcile();   // 先对账：清掉已不存在之军的残键，池额收敛
                 AddPool(RecruitRate());
+                // 藩镇战损逐日回补：按爵位与食邑规模补足，不再靠一次授兵定终身。
+                IA.Safe("Mil.RefillClan", () => IAClan.RefillClanParties());
 
                 var leaders = Leaders();
                 if (leaders.Count == 0) return;
@@ -954,8 +1079,44 @@ namespace ImperialAutocracy
                 int men = 0;
                 foreach (Hero h in leaders) men += Men(h);
 
+                // 武阶（寄禄官）按阶每日发俸：一阶 10 金、每进一阶加 10，至五阶 50。
+                // 国库实发到将（旧版武阶只是显示），国库不足则欠俸一日。
+                IA.Safe("Mil.WuJiePay", () =>
+                {
+                    int total = 0;
+                    foreach (Hero h in leaders)
+                    {
+                        int m = IA.GetInt(h, "merit");
+                        int lv = 0;
+                        for (int i = WuJieMerit.Length - 1; i >= 0; i--)
+                            if (m >= WuJieMerit[i]) { lv = i; break; }
+                        if (lv > 0) total += lv * 10;
+                    }
+                    if (total <= 0) return;
+                    if (p.Gold >= total)
+                    {
+                        foreach (Hero h in leaders)
+                        {
+                            IA.Safe("Mil.WuJiePayOne", () =>
+                            {
+                                int m = IA.GetInt(h, "merit");
+                                int lv = 0;
+                                for (int i = WuJieMerit.Length - 1; i >= 0; i--)
+                                    if (m >= WuJieMerit[i]) { lv = i; break; }
+                                if (lv > 0) h.ChangeHeroGold(lv * 10);
+                            });
+                        }
+                        p.ChangeHeroGold(-total);
+                        IABudget.Set("wujie", total);
+                        IA.Log("WuJie stipend paid: " + total);
+                    }
+                    else if (IATick.Throttle("mil.wujie.qianfu", 6f))
+                        IA.Notify("国库空虚，武阶寄禄欠俸一日。");
+                });
+
                 // 军饷：每兵每日二分，参赞每人每日一钱；户部掌钱粮，在任则可省两成
                 int pay = DailyPay();
+                IABudget.Set("milpay", pay);
                 bool shortPay = false;
                 if (pay > 0)
                 {
@@ -1088,8 +1249,8 @@ namespace ImperialAutocracy
                 int men = 0, cap = 0;
                 foreach (Hero h in leaders) { men += Men(h); cap += CapOf(h); }
                 int pay = DailyPay();
-                return "皇权" + IAPolitics.Authority() + " ｜ " + leaders.Count + "军 兵" + men + "/" + cap +
-                       " ｜ 兵源" + Pool() + "/" + PoolCap() + " ｜ 饷" + pay;
+                // 一行放得下：皇权/兵源分别在朝堂与授兵页显示，这里只留军中概览。
+                return "军 " + leaders.Count + " 支 · 兵 " + men + "/" + cap + " · 日饷 " + pay;
             }, "");
         }
 
@@ -1100,10 +1261,13 @@ namespace ImperialAutocracy
                 List<Hero> list = Leaders();
                 if (idx < 0 || idx >= list.Count) return "";
                 Hero h = list[idx];
-                return MilName(h) + "·" + IARanks.Name(h) + " " + JieNames[Jie(h)] +
-                       " 兵" + Men(h) + "/" + CapOf(h) +
-                       " 气" + Morale(h) +
-                       " " + (CzOf(h) != null ? "参" + CzNames[CzRole(h)] + IARanks.Name(CzOf(h)) : "无参") +
+                int cap = CapOf(h);
+                // 无节者无统兵上限，只报实有兵数，免得出现「兵36/0」这种怪相。
+                string men = Men(h) + (cap > 0 ? "/" + cap : "");
+                // 一行放得下：军号 姓名 兵额 军令。士气/伤兵/兵权点开详页看，
+                // 旧版把「气61 自主」也塞进来，宽度溢出后「自主」被折到第二行，
+                // 每条军占两行，26 页翻起来全是断行。
+                return ArmyNameOf(h) + " " + IARanks.Name(h) + " " + men +
                        " " + (IsRestive(h) ? "抗命" : TaskShort[TaskOf(h)]);
             }, "");
         }
@@ -1129,13 +1293,13 @@ namespace ImperialAutocracy
                 string where = "";
                 try
                 {
-                    if (mp != null && mp.BesiegedSettlement != null) where = " · 围" + mp.BesiegedSettlement.Name;
-                    else if (mp != null && mp.CurrentSettlement != null) where = " · 驻" + mp.CurrentSettlement.Name;
-                    else if (mp != null) where = " · 在途";
+                    if (mp != null && mp.BesiegedSettlement != null) where = " 围" + mp.BesiegedSettlement.Name;
+                    else if (mp != null && mp.CurrentSettlement != null) where = " 驻" + mp.CurrentSettlement.Name;
+                    else if (mp != null) where = " 在途";
                 }
                 catch { }
                 return "兵" + Men(h) + "/" + CapOf(h) + " 伤" + Wounded(h) + " 气" + Morale(h) +
-                       " ｜ 武阶" + WuJieOf(h) + where;
+                       " 武阶" + WuJieOf(h) + where;
             }, "");
         }
 
@@ -1369,6 +1533,13 @@ namespace ImperialAutocracy
                     if (h == null || h == p || !IA.IsAliveAndActive(h)) continue;
                     if (h.Clan == null || h.Clan.Kingdom != k) continue;
                     if (h.IsChild || h.Age < 16f) continue;
+                    // 已任枢密/殿前或六部尚书/侍郎者不再列入，避免菜单里出现必被拒绝的人选。
+                    string hid = h.StringId ?? "";
+                    if (IA.GetMeta(p, PostShumi) == hid || IA.GetMeta(p, PostDianqian) == hid) continue;
+                    bool buBusy = false;
+                    foreach (string bu in new[] { "libu", "hubu", "libu2", "bingbu", "xingbu", "gongbu" })
+                        if (IA.GetMeta(p, "bu_" + bu) == hid || IA.GetMeta(p, "buz_" + bu) == hid) { buBusy = true; break; }
+                    if (buBusy) continue;
                     if (!list.Contains(h)) list.Add(h);
                 }
                 list.Sort((a, b) =>
@@ -1408,9 +1579,29 @@ namespace ImperialAutocracy
                 if (p == null || h == null) return;
                 string key = PostTargetKey();
                 if (Commands(h)) { IA.Notify(IARanks.Name(h) + "现领一军，不宜兼枢要。"); return; }
+                string hid = IdOf(h);
+                // 一人不兼数要职：已任另一军职（枢密/殿前）或六部尚书/侍郎者不得再授，否则同一人占多槽。
+                string otherKey = key == PostShumi ? PostDianqian : PostShumi;
+                if (IA.GetMeta(p, otherKey) == hid)
+                {
+                    IA.Notify(IARanks.Name(h) + "已任" + PostName(otherKey) + "，不可再兼" + PostName(key) + "。");
+                    return;
+                }
+                foreach (string bu in new[] { "libu", "hubu", "libu2", "bingbu", "xingbu", "gongbu" })
+                    if (IA.GetMeta(p, "bu_" + bu) == hid || IA.GetMeta(p, "buz_" + bu) == hid)
+                    {
+                        IA.Notify(IARanks.Name(h) + "已任六部之职，不可兼" + PostName(key) + "。");
+                        return;
+                    }
                 Hero old = PostHolder(key);
                 if (old == h) { IA.Notify(IARanks.Name(h) + "已任" + PostName(key) + "。"); return; }
-                IA.SetMeta(p, key, IdOf(h));
+                // 被替换的旧任须摘掉全部旧职，否则失去 post 键后仍按 office2 白领俸禄、仍入考课。
+                if (old != null) ImperialCabinetBehavior.StripAllOfficials(old);
+                ImperialCabinetBehavior.StripAllOfficials(h);   // 一人一职：新任亦先摘旧任
+                IA.SetMeta(p, key, hid);
+                // 枢密/殿前同列宰执：写入尚书档 office2，纳入俸禄与考课；枢密使为文臣，殿前为武职。
+                IA.SetMeta(h, "office2", "1");
+                IA.SetMeta(h, "offcivil", key == PostShumi ? "1" : "");
                 IAPolitics.BumpAuthority(2);
                 IAPolitics.BumpMom(IAPolitics.FacOf(h), 3);
                 if (old != null) IAPolitics.BumpAnger(IAPolitics.FacOf(old), 6);
@@ -1418,6 +1609,45 @@ namespace ImperialAutocracy
                 Log("除授：" + IARanks.Name(h) + " 为" + PostName(key) + "。");
                 IAPick.Invalidate();
             });
+        }
+
+        /// <summary>一键铨叙军府要职：枢密使、殿前都指挥使虚位时择优补任。</summary>
+        internal static int AutoStaffPost(List<Hero> used, bool autoRun)
+        {
+            return IA.Safe("Mil.AutoStaffPost", () =>
+            {
+                Hero p = P;
+                if (p == null) return 0;
+                int done = 0;
+                foreach (string key in new[] { PostShumi, PostDianqian })
+                {
+                    if (PostHolder(key) != null) continue;
+                    Hero pick = null;
+                    foreach (Hero h in PostCandidates())
+                    {
+                        if (h == null || (used != null && used.Contains(h))) continue;
+                        if (Commands(h)) continue;
+                        pick = h;
+                        break;
+                    }
+                    if (pick == null && !autoRun)
+                    {
+                        // 将才都已有军职时，依宋制以文臣充枢密，开恩科取一人补授，
+                        // 否则枢密使/殿前都指挥使会长期空悬。
+                        Hero nw = IAInstitutionBehavior.MakeScholar("恩科进士");
+                        if (nw != null) { IA.SetInt(nw, "gov", 10); pick = nw; }
+                    }
+                    if (pick == null) continue;
+                    IA.SetMeta(p, "milpost", key);
+                    AppointPost(pick);
+                    if (PostHolder(key) == pick)
+                    {
+                        done++;
+                        if (used != null) used.Add(pick);
+                    }
+                }
+                return done;
+            }, 0);
         }
 
         internal static void DismissPost()
@@ -1490,7 +1720,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = Leaders();
                     int page = IAPick.ClampPage(IAPick.GetPage(PageKey), list.Count);
-                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil", "ia_mil_prev", " ",
                     IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage(PageKey), Leaders().Count) > 0),
@@ -1504,7 +1734,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = Leaders();
                     int page = IAPick.ClampPage(IAPick.GetPage(PageKey), list.Count);
-                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil", "ia_mil_next", " ",
                     IAMenu.Cond(() =>
@@ -1536,37 +1766,50 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toJz", () => IAMenu.Open("ia_jz")), false, 23, false, null);
 
-                s.AddGameMenuOption("ia_mil", "ia_mil_cz", "随军参赞 · 参军 监军 司马 都监",
+                s.AddGameMenuOption("ia_mil", "ia_mil_cz", "随军参赞",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toCz", () => IAMenu.Open("ia_mil_cz")), false, 24, false, null);
-
-                s.AddGameMenuOption("ia_mil", "ia_mil_log", "军报纪事",
-                    IAMenu.Cond(() => true),
-                    IAMenu.Act("mil.toLog", () => IAMenu.Open("ia_mil_log")), false, 25, false, null);
 
                 IAMenu.Text("ia_mil_note", () => PostShort());
                 s.AddGameMenuOption("ia_mil", "ia_mil_note", " ",
                     IAMenu.Cond(() => true), IAMenu.Act("mil.note.noop", () => { }), false, 19, false, null);
 
-                s.AddGameMenuOption("ia_mil", "ia_mil_fief", "藩镇 · 藩王听调 仍隶宗籍",
+                // 引擎每屏最多 18 行：军府总览原本 21 行，末尾「返回王庭」被截掉，
+                // 四个二级入口收进本页，保证主菜单 18 行以内。
+                s.AddGameMenuOption("ia_mil", "ia_mil_more", "藩镇 · 三衙 · 军报 · 旧制",
+                    IAMenu.Cond(() => true),
+                    IAMenu.Act("mil.toMore", () => IAMenu.Open("ia_mil_more")), false, 26, false, null);
+
+                s.AddGameMenuOption("ia_mil", "ia_mil_leave", "返回王庭",
+                    IAMenu.Cond(() => true),
+                    IAMenu.Act("mil.leave", () => IAMenu.Open("ia_court")), false, 99, false, null);
+
+                s.AddGameMenu("ia_mil_more", "军府 · 藩镇与旧制",
+                    a => IAMenu.RefreshMenu("ia_mil_more"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
+                s.AddGameMenuOption("ia_mil_more", "ia_mm_grace", "皇恩浩荡 · 恩赏诸将",
+                    IAMenu.Cond(() => IA.Player != null),
+                    IAMenu.Act("mil.grace", () => IAMenu.Open("ia_grace")), false, 10, false, null);
+                s.AddGameMenuOption("ia_mil_more", "ia_mm_fief", "藩镇",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.toFief", () =>
                     {
                         IAPick.SetPage("milfief", 0);
                         IAMenu.Open("ia_mil_fief");
-                    }), false, 28, false, null);
-
-                s.AddGameMenuOption("ia_mil", "ia_mil_post", "枢密院 三衙 · 调兵统兵分权",
+                    }), false, 1, false, null);
+                s.AddGameMenuOption("ia_mil_more", "ia_mm_post", "枢密三衙",
                     IAMenu.Cond(() => true),
-                    IAMenu.Act("mil.toPost", () => { SetPostTarget(PostShumi); IAMenu.Open("ia_mil_post"); }), false, 27, false, null);
-
-                s.AddGameMenuOption("ia_mil", "ia_mil_old", "诸将姿态 · 旧制",
+                    IAMenu.Act("mil.toPost", () => { SetPostTarget(PostShumi); IAMenu.Open("ia_mil_post"); }), false, 2, false, null);
+                s.AddGameMenuOption("ia_mil_more", "ia_mm_log", "军报纪事",
                     IAMenu.Cond(() => true),
-                    IAMenu.Act("mil.toOld", () => IAMenu.Open("ia_commander")), false, 26, false, null);
-
-                s.AddGameMenuOption("ia_mil", "ia_mil_leave", "返回王庭",
+                    IAMenu.Act("mil.toLog", () => IAMenu.Open("ia_mil_log")), false, 3, false, null);
+                s.AddGameMenuOption("ia_mil_more", "ia_mm_old", "诸将姿态 · 旧制",
                     IAMenu.Cond(() => true),
-                    IAMenu.Act("mil.leave", () => IAMenu.Open("ia_court")), false, 99, false, null);
+                    IAMenu.Act("mil.toOld", () => IAMenu.Open("ia_commander")), false, 4, false, null);
+                s.AddGameMenuOption("ia_mil_more", "ia_mm_back", "返回军府",
+                    IAMenu.Cond(() => true),
+                    IAMenu.Act("mil.more.back", () => IAMenu.Open("ia_mil")), true, 99, false, null);
+
+                IAEnGao.Register(s);
 
                 // ---------------- 藩镇名册 ----------------
                 s.AddGameMenu("ia_mil_fief", "军府 · 藩镇",
@@ -1610,7 +1853,7 @@ namespace ImperialAutocracy
                 IAMenu.Text("ia_mf_prev", () =>
                 {
                     int page = IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count);
-                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(IAClan.FeoffLords().Count) + "）";
+                    return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(IAClan.FeoffLords().Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_fief", "ia_mf_prev", " ",
                     IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count) > 0),
@@ -1623,7 +1866,7 @@ namespace ImperialAutocracy
                 IAMenu.Text("ia_mf_next", () =>
                 {
                     int page = IAPick.ClampPage(IAPick.GetPage("milfief"), IAClan.FeoffLords().Count);
-                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(IAClan.FeoffLords().Count) + "）";
+                    return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(IAClan.FeoffLords().Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_fief", "ia_mf_next", " ",
                     IAMenu.Cond(() =>
@@ -1708,7 +1951,6 @@ namespace ImperialAutocracy
                         Hero h = Selected();
                         if (h == null) return;
                         SetTargetJie(Jie(h) + 1 > 5 ? 5 : Jie(h) + 1);
-                        IA.SetMeta(IA.Player, "milseljie", IdOf(h));
                         IAPick.Invalidate();
                         IAMenu.Open("ia_mil_jie_pick");
                     }), false, 9, false, null);
@@ -1766,7 +2008,7 @@ namespace ImperialAutocracy
                     IAMenu.Act("mil.one.back", () => IAMenu.Open("ia_mil")), false, 99, false, null);
 
                 // ---------------- 授兵择人 ----------------
-                s.AddGameMenu("ia_mil_raise", "军府 · 授兵立军（择人）",
+                s.AddGameMenu("ia_mil_raise", "军府 · 授兵立军 · 择人",
                     a => IAMenu.RefreshMenu("ia_mil_raise"), (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
 
                 IAMenu.Text("ia_mr_status", () =>
@@ -1809,7 +2051,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = MusterCandidates();
                     int page = IAPick.ClampPage(IAPick.GetPage("milraise"), list.Count);
-                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_raise", "ia_mr_prev", " ",
                     IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("milraise"), MusterCandidates().Count) > 0),
@@ -1823,7 +2065,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = MusterCandidates();
                     int page = IAPick.ClampPage(IAPick.GetPage("milraise"), list.Count);
-                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_raise", "ia_mr_next", " ",
                     IAMenu.Cond(() =>
@@ -1860,7 +2102,6 @@ namespace ImperialAutocracy
                         IAMenu.Act("mil.mj.pick:" + lv, () =>
                         {
                             SetTargetJie(level);
-                            IA.SetMeta(IA.Player, "milseljie", "");
                             IAPick.Invalidate();
                             IAMenu.Open("ia_mil_jie_pick");
                         }), false, lv, false, null);
@@ -1923,7 +2164,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = JieCandidates(TargetJie());
                     int page = IAPick.ClampPage(IAPick.GetPage("miljie"), list.Count);
-                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_jie_pick", "ia_mjp_prev", " ",
                     IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("miljie"), JieCandidates(TargetJie()).Count) > 0),
@@ -1937,7 +2178,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = JieCandidates(TargetJie());
                     int page = IAPick.ClampPage(IAPick.GetPage("miljie"), list.Count);
-                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_jie_pick", "ia_mjp_next", " ",
                     IAMenu.Cond(() =>
@@ -2053,7 +2294,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = CzCandidates();
                     int page = IAPick.ClampPage(IAPick.GetPage("milcz"), list.Count);
-                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_cz_pick", "ia_mcp_prev", " ",
                     IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("milcz"), CzCandidates().Count) > 0),
@@ -2067,7 +2308,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = CzCandidates();
                     int page = IAPick.ClampPage(IAPick.GetPage("milcz"), list.Count);
-                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_cz_pick", "ia_mcp_next", " ",
                     IAMenu.Cond(() =>
@@ -2109,7 +2350,7 @@ namespace ImperialAutocracy
                         IAMenu.Open("ia_mil_post_pick");
                     }), false, 2, false, null);
 
-                s.AddGameMenuOption("ia_mil_post", "ia_mp_dianqian", "择殿前都指挥使（三衙掌统兵）",
+                s.AddGameMenuOption("ia_mil_post", "ia_mp_dianqian", "择殿前都指挥使",
                     IAMenu.Cond(() => true),
                     IAMenu.Act("mil.mp.dianqian", () =>
                     {
@@ -2194,7 +2435,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = PostCandidates();
                     int page = IAPick.ClampPage(IAPick.GetPage("milpostpk"), list.Count);
-                    return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_post_pick", "ia_mpp_prev", " ",
                     IAMenu.Cond(() => IAPick.ClampPage(IAPick.GetPage("milpostpk"), PostCandidates().Count) > 0),
@@ -2208,7 +2449,7 @@ namespace ImperialAutocracy
                 {
                     List<Hero> list = PostCandidates();
                     int page = IAPick.ClampPage(IAPick.GetPage("milpostpk"), list.Count);
-                    return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                    return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
                 });
                 s.AddGameMenuOption("ia_mil_post_pick", "ia_mpp_next", " ",
                     IAMenu.Cond(() =>

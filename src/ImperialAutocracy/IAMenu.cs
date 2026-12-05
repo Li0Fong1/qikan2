@@ -54,12 +54,37 @@ namespace ImperialAutocracy
             }
         }
 
+        /// <summary>
+        /// 界面文字统一样式：全角括号一律改为「 · 」分隔，界面不再出现括号解释。
+        /// 所有选项文字（动态提供者与静态标签）都经过这里，单点收口，
+        /// 不必逐条去改几十个文件里的字符串。
+        /// </summary>
+        private static string StyleText(string s)
+        {
+            if (string.IsNullOrEmpty(s) || s.IndexOf('（') < 0) return s;
+            var sb = new System.Text.StringBuilder(s.Length + 8);
+            foreach (char c in s)
+            {
+                if (c == '（') sb.Append(" · ");
+                else if (c == '）') { }
+                else sb.Append(c);
+            }
+            string r = sb.ToString();
+            while (r.Contains(" ·  · ")) r = r.Replace(" ·  · ", " · ");
+            r = r.Replace("  · ", " · ").Replace(" ·  ", " · ");
+            r = r.TrimEnd(' ', '·');
+            return r;
+        }
+
         private static void SetOptionText(GameMenuOption opt, string s)
         {
             try
             {
-                if (opt == null || string.IsNullOrEmpty(s)) return;
-                TextObject t = new TextObject(s);
+                if (opt == null) return;
+                // 允许写入空串：菜单行是否显示由条件决定，文字必须跟着状态清空。
+                // 旧版遇到空串直接 return，于是「此人已卸任」之后那一行仍挂着旧文字，
+                // 成了点不动的幽灵条目。
+                TextObject t = new TextObject(StyleText(s) ?? "");
                 FieldInfo fi = TextField;
                 if (fi != null)
                 {
@@ -103,8 +128,22 @@ namespace ImperialAutocracy
         {
             return a =>
             {
-                IA.Safe(where, action);
-                RefreshCurrent();
+                // 旧版 IA.Safe 把异常吞得无声无息，玩家只看到「点了没反应」。
+                // 现在记日志并在界面上给出一次可见反馈（同一操作 5 秒内只提示一次）。
+                try
+                {
+                    if (action != null) action();
+                }
+                catch (Exception ex)
+                {
+                    IA.LogException("MenuAct." + where, ex);
+                    if (IATick.Throttle("menuerr." + where, 5f))
+                        IA.Notify("此操作未能完成（" + where + "）：" + ex.GetType().Name + "。详见 mod.log。");
+                }
+                // 刷新也可能抛（菜单已关闭、上下文已换），必须一并隔离，
+                // 否则玩家点一次菜单就把异常冒到引擎的 consequence 派发里。
+                try { RefreshCurrent(); }
+                catch (Exception ex) { IA.LogException("MenuAct.Refresh." + where, ex); }
             };
         }
 
@@ -152,11 +191,26 @@ namespace ImperialAutocracy
                 {
                     if (opt == null || opt.IdString == null) continue;
                     Func<string> f;
-                    if (!Providers.TryGetValue(opt.IdString, out f) || f == null) continue;
+                    if (!Providers.TryGetValue(opt.IdString, out f) || f == null)
+                    {
+                        // 静态标签（注册时写死的文字）也统一去掉括号解释：
+                        // 它们没有文字提供者，只能在这里就地清洗一次。
+                        try
+                        {
+                            string raw = opt.Text != null ? opt.Text.ToString() : null;
+                            if (!string.IsNullOrEmpty(raw))
+                            {
+                                string clean = StyleText(raw);
+                                if (clean != raw) SetOptionText(opt, clean);
+                            }
+                        }
+                        catch { }
+                        continue;
+                    }
                     string s = null;
                     try { s = f(); }
                     catch (Exception ex) { IA.LogException("IAMenu.provider:" + opt.IdString, ex); }
-                    if (!string.IsNullOrEmpty(s)) SetOptionText(opt, s);
+                    SetOptionText(opt, s ?? "");
                 }
             }
             catch (Exception ex) { IA.LogException("IAMenu.RefreshMenu", ex); }
@@ -202,7 +256,8 @@ namespace ImperialAutocracy
             return a =>
             {
                 IA.Safe(where, action);
-                Reopen(menuId);
+                try { Reopen(menuId); }
+                catch (Exception ex) { IA.LogException("MenuActPage." + where, ex); }
             };
         }
 
@@ -214,6 +269,44 @@ namespace ImperialAutocracy
                 Track(menuId);
                 RefreshMenu(menuId);
                 GameMenu.SwitchToMenu(menuId);
+            });
+        }
+
+        /// <summary>
+        /// 子菜单「返回」专用：切回来源据点的菜单（town / castle / village）。
+        ///
+        /// 绝不能用 GameMenu.ExitToLast——其引擎语义（125802 IL 反编译确认）是
+        /// MapState.ExitMenuMode()：销毁整个菜单上下文、回大地图，但不结束 PlayerEncounter。
+        /// 在村庄里后果是部队被冻在村口、点哪儿都被拉回村庄菜单，等于卡死出不来。
+        /// 切回据点菜单后，原版「离开城镇/村庄」按钮照常可用、走正规 LeaveSettlement 流程。
+        /// </summary>
+        internal static void SettlementBack()
+        {
+            IA.Safe("IAMenu.SettlementBack", () =>
+            {
+                string id = null;
+                try
+                {
+                    TaleWorlds.CampaignSystem.Settlements.Settlement st =
+                        TaleWorlds.CampaignSystem.Settlements.Settlement.CurrentSettlement;
+                    if (st != null)
+                    {
+                        if (st.IsTown) id = "town";
+                        else if (st.IsCastle) id = "castle";
+                        else if (st.IsVillage) id = "village";
+                    }
+                }
+                catch { }
+                GameMenu target = id != null ? GetMenu(id) : null;
+                if (target == null)
+                {
+                    // 兜底：不在据点里或找不到菜单（理论不可达，四个入口都在据点菜单里）。
+                    GameMenu.ExitToLast();
+                    return;
+                }
+                Track(id);
+                RefreshMenu(target);
+                GameMenu.SwitchToMenu(id);
             });
         }
 

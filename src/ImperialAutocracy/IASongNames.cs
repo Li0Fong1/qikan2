@@ -112,6 +112,9 @@ namespace ImperialAutocracy
                 foreach (Settlement s in Settlement.All)
                 {
                     if (s == null || s.IsHideout) continue;
+                    // 寰宇扩张生成的新据点自带世界地名，不参与「宋化」；否则它们会挤进
+                    // 按纬度排好的州府名池，把原有城市的名字整体顶掉。
+                    if (IsExpansion(s)) continue;
                     if (s.IsTown) towns.Add(s);
                     else if (s.IsCastle) castles.Add(s);
                     else if (s.IsVillage) villages.Add(s);
@@ -136,6 +139,14 @@ namespace ImperialAutocracy
         private static float PosY(Settlement s)
         {
             try { return s.Position.Y; } catch { return 0f; }
+        }
+
+        private static bool IsExpansion(Settlement s)
+        {
+            string id = s != null ? s.StringId : null;
+            return id != null && (id.StartsWith("town_IA", StringComparison.Ordinal) ||
+                                  id.StartsWith("castle_IA", StringComparison.Ordinal) ||
+                                  id.StartsWith("village_IA", StringComparison.Ordinal));
         }
 
         private static int AssignByLatitude(FieldInfo f, List<Settlement> list, string[] pool, HashSet<string> used)
@@ -245,6 +256,24 @@ namespace ImperialAutocracy
             try
             {
                 f.SetValue(s, new TextObject(name));
+                // Settlement.get_Name 优先返回 Party.CustomName：只写 _name 时，
+                // 凡有自定义名的据点所有界面仍显示旧名。CustomName 只读，
+                // 走引擎 SetCustomName 方法（反射，缺失时回退写 _customName 字段）让新名生效。
+                try
+                {
+                    if (s != null && s.Party != null)
+                    {
+                        var mi = s.Party.GetType().GetMethod("SetCustomName");
+                        if (mi != null) mi.Invoke(s.Party, new object[] { new TextObject(name) });
+                        else
+                        {
+                            var cf = typeof(TaleWorlds.CampaignSystem.Party.PartyBase).GetField("_customName",
+                                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                            if (cf != null) cf.SetValue(s.Party, new TextObject(name));
+                        }
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IASongNames.PartyName", ex); }
                 return true;
             }
             catch (Exception ex)

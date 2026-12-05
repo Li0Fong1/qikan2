@@ -1,0 +1,5931 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Settlements>
+<Settlement
+		id="town_IA_baoda"
+		name="报达"
+		owner="Faction.clan_aserai_3"
+		posX="273.10"
+		posY="61.90"
+		culture="Culture.aserai"
+		gate_posX="274.50"
+		gate_posY="59.50"
+		text="报达城跨底格里斯河而建，椰枣与香料在此登舟，商队自四方而来。城中圆塔与集市鳞次栉比，是南天诸国最富庶的都会。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_baoda"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="5200">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_damashi"
+		name="大马士革"
+		owner="Faction.clan_aserai_3"
+		posX="302.00"
+		posY="84.00"
+		culture="Culture.aserai"
+		gate_posX="303.40"
+		gate_posY="81.60"
+		text="大马士革以玫瑰与钢铁闻名，城墙内水道纵横，寺院的穹顶在暮色中泛着金光。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_damashi"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="4700">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_yali"
+		name="亚历山大"
+		owner="Faction.clan_aserai_3"
+		posX="262.00"
+		posY="108.00"
+		culture="Culture.aserai"
+		gate_posX="263.40"
+		gate_posY="105.60"
+		text="亚历山大港扼守西海入口，灯塔高耸，帆樯如林。来自极西的玻璃与东方的瓷器在此交易。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_yali"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="4900">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_qunv"
+		name="曲女城"
+		owner="Faction.clan_aserai_3"
+		posX="420.00"
+		posY="58.00"
+		culture="Culture.aserai"
+		gate_posX="421.40"
+		gate_posY="55.60"
+		text="曲女城临恒河而立，城中有百座神庙，象队与香客挤满长街。天竺诸王于此会盟。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_qunv"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="3800">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_huashi"
+		name="华氏城"
+		owner="Faction.clan_aserai_3"
+		posX="446.00"
+		posY="84.00"
+		culture="Culture.aserai"
+		gate_posX="447.40"
+		gate_posY="81.60"
+		text="华氏城是南方佛国旧都，佛塔林立，经声不绝。城外的芒果林与稻田一直铺到河岸。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_huashi"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="3500">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_deli"
+		name="德里"
+		owner="Faction.clan_aserai_3"
+		posX="488.00"
+		posY="58.00"
+		culture="Culture.aserai"
+		gate_posX="489.40"
+		gate_posY="55.60"
+		text="德里据高原之险，城中红砂岩的城墙与高塔极为雄壮。北来的良马与南来的香料在此汇集。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_deli"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="3600">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_nalantuo"
+		name="那烂陀"
+		owner="Faction.clan_aserai_3"
+		posX="514.00"
+		posY="84.00"
+		culture="Culture.aserai"
+		gate_posX="515.40"
+		gate_posY="81.60"
+		text="那烂陀寺僧舍连绵，来自东方与南方的学僧在此研习经律。寺外古树参天，清泉绕阶。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_nalantuo"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="2500">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_shili"
+		name="室利佛逝"
+		owner="Faction.clan_aserai_3"
+		posX="595.10"
+		posY="58.00"
+		culture="Culture.aserai"
+		gate_posX="596.50"
+		gate_posY="55.60"
+		text="室利佛逝控扼南洋海峡，大船满载檀香、胡椒与珍珠。王城以木石构筑，潮声日夜可闻。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_shili"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="4300">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_pugan"
+		name="蒲甘"
+		owner="Faction.clan_aserai_3"
+		posX="628.00"
+		posY="58.00"
+		culture="Culture.aserai"
+		gate_posX="629.40"
+		gate_posY="55.60"
+		text="蒲甘平原上佛塔如林，晨雾中千百座塔尖浮于树海之上。这里是南方稻米与象牙的集散地。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_pugan"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="3100">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_zhenla"
+		name="真腊"
+		owner="Faction.clan_aserai_3"
+		posX="652.00"
+		posY="84.00"
+		culture="Culture.aserai"
+		gate_posX="653.40"
+		gate_posY="81.60"
+		text="真腊都城以巨石垒成，护城河环绕，神庙的浮雕讲述着古老的神话。雨季时四野皆是碧绿的稻田。">
+		<Components>
+			<Town
+				id="town_comp_A1_town_IA_zhenla"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_2"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.108"
+				prosperity="2800">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="2" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="1" />
+					<Building
+						id="building_settlement_marketplace"
+						level="1" />
+					<Building
+						id="building_settlement_warehouse"
+						level="1" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="0" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="aserai_town_c"
+				scene_name_1="aserai_town_c"
+				scene_name_2="aserai_town_c"
+				scene_name_3="aserai_town_c" />
+			<Location
+				id="arena"
+				scene_name="arena_aserai_a" />
+			<Location
+				id="tavern"
+				scene_name="aserai_tavern_interior" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="arabian_house_new_a_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_novgorod"
+		name="诺夫哥罗德"
+		owner="Faction.clan_sturgia_9"
+		posX="594.00"
+		posY="620.00"
+		culture="Culture.sturgia"
+		gate_posX="595.40"
+		gate_posY="617.60"
+		text="诺夫哥罗德以毛皮与蜂蜡致富，木城墙外是广袤的针叶林与沼泽。河港化冻时，商船顺流而下直抵南方。">
+		<Components>
+			<Town
+				id="town_comp_S1_town_IA_novgorod"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_sturgia"
+				wait_mesh="wait_sturgia_town"
+				gate_rotation="0.608"
+				prosperity="3900">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="3" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="1" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="3" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="3" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="sturgia_town_g"
+				scene_name_1="sturgia_town_g"
+				scene_name_2="sturgia_town_g"
+				scene_name_3="sturgia_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_sturgia_a" />
+			<Location
+				id="tavern"
+				scene_name="sturgia_house_b_interior_tavern" />
+			<Location
+				id="lordshall"
+				scene_name_1="sturgia_castle_keep_a_l2_interior"
+				scene_name_2="sturgia_castle_keep_a_l2_interior"
+				scene_name_3="sturgia_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="sturgia_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="house_2"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="house_3"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_kiev"
+		name="基辅"
+		owner="Faction.clan_sturgia_9"
+		posX="654.00"
+		posY="620.00"
+		culture="Culture.sturgia"
+		gate_posX="655.40"
+		gate_posY="617.60"
+		text="基辅是罗斯诸城之母，金色穹顶的教堂俯瞰着大河。王公的扈从与来自北方的毛皮商在此聚集。">
+		<Components>
+			<Town
+				id="town_comp_S1_town_IA_kiev"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_sturgia"
+				wait_mesh="wait_sturgia_town"
+				gate_rotation="0.608"
+				prosperity="4400">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="3" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="1" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="3" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="3" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="sturgia_town_g"
+				scene_name_1="sturgia_town_g"
+				scene_name_2="sturgia_town_g"
+				scene_name_3="sturgia_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_sturgia_a" />
+			<Location
+				id="tavern"
+				scene_name="sturgia_house_b_interior_tavern" />
+			<Location
+				id="lordshall"
+				scene_name_1="sturgia_castle_keep_a_l2_interior"
+				scene_name_2="sturgia_castle_keep_a_l2_interior"
+				scene_name_3="sturgia_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="sturgia_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="house_2"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="house_3"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_moscow"
+		name="莫斯科"
+		owner="Faction.clan_sturgia_9"
+		posX="736.00"
+		posY="618.00"
+		culture="Culture.sturgia"
+		gate_posX="737.40"
+		gate_posY="615.60"
+		text="莫斯科初为林中堡垒，四周皆是密林与冰雪。冬季漫长，然其位置正当诸河上游，渐渐兴旺。">
+		<Components>
+			<Town
+				id="town_comp_S1_town_IA_moscow"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_sturgia"
+				wait_mesh="wait_sturgia_town"
+				gate_rotation="0.608"
+				prosperity="2300">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="3" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="1" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="1" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="3" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="3" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="sturgia_town_g"
+				scene_name_1="sturgia_town_g"
+				scene_name_2="sturgia_town_g"
+				scene_name_3="sturgia_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_sturgia_a" />
+			<Location
+				id="tavern"
+				scene_name="sturgia_house_b_interior_tavern" />
+			<Location
+				id="lordshall"
+				scene_name_1="sturgia_castle_keep_a_l2_interior"
+				scene_name_2="sturgia_castle_keep_a_l2_interior"
+				scene_name_3="sturgia_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="sturgia_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="house_2"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="house_3"
+				scene_name="sturgia_town_house_d1_interior_b_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_kaijing"
+		name="开京"
+		owner="Faction.clan_aserai_1"
+		posX="754.00"
+		posY="262.00"
+		culture="Culture.khuzait"
+		gate_posX="755.40"
+		gate_posY="259.60"
+		text="开京依山临海，宫阙与松林相映。高丽以人参、纸张与青瓷闻名，海船可通东瀛与中原。">
+		<Components>
+			<Town
+				id="town_comp_K2_town_IA_kaijing"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.008"
+				prosperity="4100">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="1" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="0" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_town_g"
+				scene_name_1="khuzait_town_g"
+				scene_name_2="khuzait_town_g"
+				scene_name_3="khuzait_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_khuzait_a" />
+			<Location
+				id="tavern"
+				scene_name="khuzait_tavern_a" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_pingan"
+		name="平安京"
+		owner="Faction.clan_aserai_1"
+		posX="748.00"
+		posY="302.00"
+		culture="Culture.khuzait"
+		gate_posX="749.40"
+		gate_posY="299.60"
+		text="平安京仿唐制营建，坊市方正，樱花与松柏夹道。东瀛的天皇居于此，公卿以汉诗相唱和。">
+		<Components>
+			<Town
+				id="town_comp_K2_town_IA_pingan"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.008"
+				prosperity="3700">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="1" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="0" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_town_g"
+				scene_name_1="khuzait_town_g"
+				scene_name_2="khuzait_town_g"
+				scene_name_3="khuzait_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_khuzait_a" />
+			<Location
+				id="tavern"
+				scene_name="khuzait_tavern_a" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_luoxie"
+		name="逻些城"
+		owner="Faction.clan_aserai_3"
+		posX="302.00"
+		posY="152.00"
+		culture="Culture.khuzait"
+		gate_posX="303.40"
+		gate_posY="149.60"
+		text="逻些城建在高原红山之上，宫堡高耸，雪山环绕。蕃王在此接受各部朝拜。">
+		<Components>
+			<Town
+				id="town_comp_K2_town_IA_luoxie"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.008"
+				prosperity="2100">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="1" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="0" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_town_g"
+				scene_name_1="khuzait_town_g"
+				scene_name_2="khuzait_town_g"
+				scene_name_3="khuzait_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_khuzait_a" />
+			<Location
+				id="tavern"
+				scene_name="khuzait_tavern_a" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="town_IA_yangju"
+		name="羊苴咩城"
+		owner="Faction.clan_aserai_3"
+		posX="250.00"
+		posY="162.00"
+		culture="Culture.khuzait"
+		gate_posX="251.40"
+		gate_posY="159.60"
+		text="羊苴咩城西枕苍山，东临洱海。大理的茶、马与大理石由此北上，城中人家遍植花木。">
+		<Components>
+			<Town
+				id="town_comp_K2_town_IA_yangju"
+				is_castle="false"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_town_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.008"
+				prosperity="2600">
+				<Buildings>
+					<Building
+						id="building_settlement_fortifications"
+						level="1" />
+					<Building
+						id="building_settlement_barracks"
+						level="1" />
+					<Building
+						id="building_settlement_training_fields"
+						level="1" />
+					<Building
+						id="building_settlement_guard_house"
+						level="0" />
+					<Building
+						id="building_settlement_siege_workshop"
+						level="0" />
+					<Building
+						id="building_settlement_tax_office"
+						level="0" />
+					<Building
+						id="building_settlement_marketplace"
+						level="0" />
+					<Building
+						id="building_settlement_warehouse"
+						level="0" />
+					<Building
+						id="building_settlement_mason"
+						level="0" />
+					<Building
+						id="building_settlement_waterworks"
+						level="0" />
+					<Building
+						id="building_settlement_courthouse"
+						level="1" />
+					<Building
+						id="building_settlement_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.town_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_town_g"
+				scene_name_1="khuzait_town_g"
+				scene_name_2="khuzait_town_g"
+				scene_name_3="khuzait_town_g" />
+			<Location
+				id="arena"
+				scene_name="arena_khuzait_a" />
+			<Location
+				id="tavern"
+				scene_name="khuzait_tavern_a" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+			<Location
+				id="house_1"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_2"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="house_3"
+				scene_name="khuzait_house_c_interior_a_house" />
+			<Location
+				id="alley" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Backstreet"
+				name="{=a0MVffcN}Backstreet" />
+			<Area
+				type="Clearing"
+				name="{=LWHIVshb}Clearing" />
+			<Area
+				type="Waterfront"
+				name="{=Rr1cy5Sk}Waterfront" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="castle_IA_baoda"
+		name="报达卫城"
+		owner="Faction.clan_aserai_3"
+		posX="281.10"
+		posY="73.90"
+		culture="Culture.aserai"
+		gate_posX="282.50"
+		gate_posY="71.50">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_baoda"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="900">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_damashi"
+		name="大马士革堡"
+		owner="Faction.clan_aserai_3"
+		posX="310.00"
+		posY="96.00"
+		culture="Culture.aserai"
+		gate_posX="311.40"
+		gate_posY="93.60">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_damashi"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="970">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_yali"
+		name="亚历山大堡"
+		owner="Faction.clan_aserai_3"
+		posX="270.00"
+		posY="120.00"
+		culture="Culture.aserai"
+		gate_posX="271.40"
+		gate_posY="117.60">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_yali"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="1040">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_qunv"
+		name="曲女卫城"
+		owner="Faction.clan_aserai_3"
+		posX="426.10"
+		posY="68.10"
+		culture="Culture.aserai"
+		gate_posX="427.50"
+		gate_posY="65.70">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_qunv"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="1110">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_huashi"
+		name="华氏卫城"
+		owner="Faction.clan_aserai_3"
+		posX="454.00"
+		posY="96.00"
+		culture="Culture.aserai"
+		gate_posX="455.40"
+		gate_posY="93.60">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_huashi"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="1180">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_deli"
+		name="德里卫城"
+		owner="Faction.clan_aserai_3"
+		posX="496.00"
+		posY="70.00"
+		culture="Culture.aserai"
+		gate_posX="497.40"
+		gate_posY="67.60">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_deli"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="900">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_nalantuo"
+		name="那烂陀堡"
+		owner="Faction.clan_aserai_3"
+		posX="523.20"
+		posY="94.70"
+		culture="Culture.aserai"
+		gate_posX="524.60"
+		gate_posY="92.30">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_nalantuo"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="970">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_shili"
+		name="室利佛逝堡"
+		owner="Faction.clan_aserai_3"
+		posX="603.10"
+		posY="70.00"
+		culture="Culture.aserai"
+		gate_posX="604.50"
+		gate_posY="67.60">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_shili"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="1040">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_pugan"
+		name="蒲甘卫城"
+		owner="Faction.clan_aserai_3"
+		posX="632.60"
+		posY="72.80"
+		culture="Culture.aserai"
+		gate_posX="634.00"
+		gate_posY="70.40">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_pugan"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="1110">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_zhenla"
+		name="真腊卫城"
+		owner="Faction.clan_aserai_3"
+		posX="655.20"
+		posY="93.20"
+		culture="Culture.aserai"
+		gate_posX="656.60"
+		gate_posY="90.80">
+		<Components>
+			<Town
+				id="castle_comp_A5_castle_IA_zhenla"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="menu_aserai_3"
+				wait_mesh="wait_aserai_town"
+				gate_rotation="0.908"
+				prosperity="1180">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="0" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="1" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="1" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="2" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="aserai_castle_c"
+				scene_name_1="aserai_castle_c"
+				scene_name_2="aserai_castle_c"
+				scene_name_3="aserai_castle_c" />
+			<Location
+				id="lordshall"
+				scene_name_1="aserai_castle_keep_a_l1_interior"
+				scene_name_2="aserai_castle_keep_a_l2_interior"
+				scene_name_3="aserai_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="aserai_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_novgorod"
+		name="诺夫哥罗德堡"
+		owner="Faction.clan_sturgia_9"
+		posX="602.00"
+		posY="608.00"
+		culture="Culture.sturgia"
+		gate_posX="603.40"
+		gate_posY="605.60">
+		<Components>
+			<Town
+				id="castle_comp_S7_castle_IA_novgorod"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_sturgia"
+				wait_mesh="wait_sturgia_town"
+				gate_rotation="0.908"
+				prosperity="900">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="2" />
+					<Building
+						id="building_castle_barracks"
+						level="1" />
+					<Building
+						id="building_castle_training_fields"
+						level="2" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="0" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="sturgia_castle_003"
+				scene_name_1="sturgia_castle_003"
+				scene_name_2="sturgia_castle_003"
+				scene_name_3="sturgia_castle_003" />
+			<Location
+				id="lordshall"
+				scene_name_1="sturgia_castle_keep_a_l2_interior"
+				scene_name_2="sturgia_castle_keep_a_l2_interior"
+				scene_name_3="sturgia_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="sturgia_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_kiev"
+		name="基辅堡"
+		owner="Faction.clan_sturgia_9"
+		posX="655.30"
+		posY="602.30"
+		culture="Culture.sturgia"
+		gate_posX="656.70"
+		gate_posY="599.90">
+		<Components>
+			<Town
+				id="castle_comp_S7_castle_IA_kiev"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_sturgia"
+				wait_mesh="wait_sturgia_town"
+				gate_rotation="0.908"
+				prosperity="970">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="2" />
+					<Building
+						id="building_castle_barracks"
+						level="1" />
+					<Building
+						id="building_castle_training_fields"
+						level="2" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="0" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="sturgia_castle_003"
+				scene_name_1="sturgia_castle_003"
+				scene_name_2="sturgia_castle_003"
+				scene_name_3="sturgia_castle_003" />
+			<Location
+				id="lordshall"
+				scene_name_1="sturgia_castle_keep_a_l2_interior"
+				scene_name_2="sturgia_castle_keep_a_l2_interior"
+				scene_name_3="sturgia_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="sturgia_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_moscow"
+		name="莫斯科堡"
+		owner="Faction.clan_sturgia_9"
+		posX="744.00"
+		posY="606.00"
+		culture="Culture.sturgia"
+		gate_posX="745.40"
+		gate_posY="603.60">
+		<Components>
+			<Town
+				id="castle_comp_S7_castle_IA_moscow"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_sturgia"
+				wait_mesh="wait_sturgia_town"
+				gate_rotation="0.908"
+				prosperity="1040">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="2" />
+					<Building
+						id="building_castle_barracks"
+						level="1" />
+					<Building
+						id="building_castle_training_fields"
+						level="2" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="1" />
+					<Building
+						id="building_castle_granary"
+						level="0" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="0" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="sturgia_castle_003"
+				scene_name_1="sturgia_castle_003"
+				scene_name_2="sturgia_castle_003"
+				scene_name_3="sturgia_castle_003" />
+			<Location
+				id="lordshall"
+				scene_name_1="sturgia_castle_keep_a_l2_interior"
+				scene_name_2="sturgia_castle_keep_a_l2_interior"
+				scene_name_3="sturgia_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="sturgia_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_kaijing"
+		name="开京卫城"
+		owner="Faction.clan_aserai_1"
+		posX="762.00"
+		posY="274.00"
+		culture="Culture.khuzait"
+		gate_posX="763.40"
+		gate_posY="271.60">
+		<Components>
+			<Town
+				id="castle_comp_K9_castle_IA_kaijing"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.908"
+				prosperity="1110">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="3" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="0" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="3" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_castle_siege_001"
+				scene_name_1="khuzait_castle_siege_001"
+				scene_name_2="khuzait_castle_siege_001"
+				scene_name_3="khuzait_castle_siege_001" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_pingan"
+		name="平安京堡"
+		owner="Faction.clan_aserai_1"
+		posX="756.00"
+		posY="290.00"
+		culture="Culture.khuzait"
+		gate_posX="757.40"
+		gate_posY="287.60">
+		<Components>
+			<Town
+				id="castle_comp_K9_castle_IA_pingan"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.908"
+				prosperity="1180">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="3" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="0" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="3" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_castle_siege_001"
+				scene_name_1="khuzait_castle_siege_001"
+				scene_name_2="khuzait_castle_siege_001"
+				scene_name_3="khuzait_castle_siege_001" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_luoxie"
+		name="逻些堡"
+		owner="Faction.clan_aserai_3"
+		posX="306.20"
+		posY="161.80"
+		culture="Culture.khuzait"
+		gate_posX="307.60"
+		gate_posY="159.40">
+		<Components>
+			<Town
+				id="castle_comp_K9_castle_IA_luoxie"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.908"
+				prosperity="900">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="3" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="0" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="3" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_castle_siege_001"
+				scene_name_1="khuzait_castle_siege_001"
+				scene_name_2="khuzait_castle_siege_001"
+				scene_name_3="khuzait_castle_siege_001" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="castle_IA_yangju"
+		name="羊苴咩堡"
+		owner="Faction.clan_aserai_3"
+		posX="258.00"
+		posY="174.00"
+		culture="Culture.khuzait"
+		gate_posX="259.40"
+		gate_posY="171.60">
+		<Components>
+			<Town
+				id="castle_comp_K9_castle_IA_yangju"
+				is_castle="true"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_castle_khuzait"
+				wait_mesh="wait_khuzait_town"
+				gate_rotation="0.908"
+				prosperity="970">
+				<Buildings>
+					<Building
+						id="building_castle_fortifications"
+						level="1" />
+					<Building
+						id="building_castle_barracks"
+						level="3" />
+					<Building
+						id="building_castle_training_fields"
+						level="1" />
+					<Building
+						id="building_castle_guard_house"
+						level="1" />
+					<Building
+						id="building_castle_siege_workshop"
+						level="0" />
+					<Building
+						id="building_castle_castallans_office"
+						level="0" />
+					<Building
+						id="building_castle_granary"
+						level="1" />
+					<Building
+						id="building_castle_craftmans_quarters"
+						level="0" />
+					<Building
+						id="building_castle_farmlands"
+						level="3" />
+					<Building
+						id="building_castle_mason"
+						level="0" />
+					<Building
+						id="building_castle_roads_and_paths"
+						level="0" />
+				</Buildings>
+			</Town>
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.castle_complex">
+			<Location
+				id="center"
+				scene_name="khuzait_castle_siege_001"
+				scene_name_1="khuzait_castle_siege_001"
+				scene_name_2="khuzait_castle_siege_001"
+				scene_name_3="khuzait_castle_siege_001" />
+			<Location
+				id="lordshall"
+				scene_name_1="khuzait_castle_keep_a_l1_interior"
+				scene_name_2="khuzait_castle_keep_a_l2_interior"
+				scene_name_3="khuzait_castle_keep_a_l3_interior" />
+			<Location
+				id="prison"
+				scene_name="khuzait_dungeon_stealth" />
+		</Locations>
+	</Settlement>
+<Settlement
+		id="village_IA_baoda_1"
+		name="报达西郊"
+		posX="275.50"
+		posY="67.50"
+		culture="Culture.aserai"
+		text="报达辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_baoda_1"
+				village_type="VillageType.date_farm"
+				hearth="420"
+				bound="Settlement.town_IA_baoda"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_baoda_2"
+		name="报达南郊"
+		posX="280.30"
+		posY="54.00"
+		culture="Culture.aserai"
+		text="报达辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_baoda_2"
+				village_type="VillageType.desert_horse_ranch"
+				hearth="480"
+				bound="Settlement.town_IA_baoda"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_baoda_3"
+		name="报达港"
+		posX="282.10"
+		posY="66.90"
+		culture="Culture.aserai"
+		text="为报达转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_baoda_3"
+				village_type="VillageType.fisherman"
+				hearth="540"
+				bound="Settlement.town_IA_baoda"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_damashi_1"
+		name="大马士革东郊"
+		posX="311.00"
+		posY="88.00"
+		culture="Culture.aserai"
+		text="大马士革辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_damashi_1"
+				village_type="VillageType.olive_trees"
+				hearth="443"
+				bound="Settlement.town_IA_damashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_damashi_2"
+		name="大马士革北郊"
+		posX="296.00"
+		posY="93.00"
+		culture="Culture.aserai"
+		text="大马士革辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_damashi_2"
+				village_type="VillageType.wheat_farm"
+				hearth="503"
+				bound="Settlement.town_IA_damashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_damashi_3"
+		name="大马士革驿"
+		posX="310.00"
+		posY="76.00"
+		culture="Culture.aserai"
+		text="当大马士革驿道之冲，递铺、脚店与马棚连成一片。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_damashi_3"
+				village_type="VillageType.clay_mine"
+				hearth="563"
+				bound="Settlement.town_IA_damashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yali_1"
+		name="亚历山大港"
+		posX="270.00"
+		posY="103.00"
+		culture="Culture.aserai"
+		text="为亚历山大转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_yali_1"
+				village_type="VillageType.fisherman"
+				hearth="466"
+				bound="Settlement.town_IA_yali"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yali_2"
+		name="亚历山大东郊"
+		posX="271.00"
+		posY="114.00"
+		culture="Culture.aserai"
+		text="亚历山大辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_yali_2"
+				village_type="VillageType.date_farm"
+				hearth="526"
+				bound="Settlement.town_IA_yali"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yali_3"
+		name="亚历山大西郊"
+		posX="262.90"
+		posY="114.20"
+		culture="Culture.aserai"
+		text="亚历山大辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_yali_3"
+				village_type="VillageType.salt_mine"
+				hearth="586"
+				bound="Settlement.town_IA_yali"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_qunv_1"
+		name="曲女城东郊"
+		posX="429.00"
+		posY="61.00"
+		culture="Culture.aserai"
+		text="曲女城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_qunv_1"
+				village_type="VillageType.wheat_farm"
+				hearth="489"
+				bound="Settlement.town_IA_qunv"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_qunv_2"
+		name="曲女城南郊"
+		posX="424.80"
+		posY="54.00"
+		culture="Culture.aserai"
+		text="曲女城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_qunv_2"
+				village_type="VillageType.silk_plant"
+				hearth="549"
+				bound="Settlement.town_IA_qunv"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_qunv_3"
+		name="曲女城西郊"
+		posX="411.00"
+		posY="62.00"
+		culture="Culture.aserai"
+		text="曲女城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_qunv_3"
+				village_type="VillageType.date_farm"
+				hearth="609"
+				bound="Settlement.town_IA_qunv"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_huashi_1"
+		name="华氏城北郊"
+		posX="441.20"
+		posY="91.90"
+		culture="Culture.aserai"
+		text="华氏城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_huashi_1"
+				village_type="VillageType.wheat_farm"
+				hearth="512"
+				bound="Settlement.town_IA_huashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_huashi_2"
+		name="华氏城东郊"
+		posX="455.00"
+		posY="81.00"
+		culture="Culture.aserai"
+		text="华氏城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_huashi_2"
+				village_type="VillageType.silk_plant"
+				hearth="572"
+				bound="Settlement.town_IA_huashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_huashi_3"
+		name="华氏城渡"
+		posX="450.70"
+		posY="90.70"
+		culture="Culture.aserai"
+		text="为华氏城转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_huashi_3"
+				village_type="VillageType.fisherman"
+				hearth="632"
+				bound="Settlement.town_IA_huashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_deli_1"
+		name="德里西郊"
+		posX="479.00"
+		posY="63.00"
+		culture="Culture.aserai"
+		text="德里辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_deli_1"
+				village_type="VillageType.desert_horse_ranch"
+				hearth="535"
+				bound="Settlement.town_IA_deli"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_deli_2"
+		name="德里东郊"
+		posX="497.00"
+		posY="61.00"
+		culture="Culture.aserai"
+		text="德里辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_deli_2"
+				village_type="VillageType.wheat_farm"
+				hearth="595"
+				bound="Settlement.town_IA_deli"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_deli_3"
+		name="德里南郊"
+		posX="492.70"
+		posY="54.00"
+		culture="Culture.aserai"
+		text="德里辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_deli_3"
+				village_type="VillageType.clay_mine"
+				hearth="435"
+				bound="Settlement.town_IA_deli"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_nalantuo_1"
+		name="那烂陀东郊"
+		posX="523.00"
+		posY="88.00"
+		culture="Culture.aserai"
+		text="那烂陀辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_nalantuo_1"
+				village_type="VillageType.silk_plant"
+				hearth="558"
+				bound="Settlement.town_IA_nalantuo"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_nalantuo_2"
+		name="那烂陀西郊"
+		posX="505.00"
+		posY="87.00"
+		culture="Culture.aserai"
+		text="那烂陀辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_nalantuo_2"
+				village_type="VillageType.wheat_farm"
+				hearth="618"
+				bound="Settlement.town_IA_nalantuo"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_nalantuo_3"
+		name="那烂陀泉"
+		posX="518.00"
+		posY="75.00"
+		culture="Culture.aserai"
+		text="那烂陀辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_nalantuo_3"
+				village_type="VillageType.date_farm"
+				hearth="458"
+				bound="Settlement.town_IA_nalantuo"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_shili_1"
+		name="室利佛逝港"
+		posX="604.10"
+		posY="63.00"
+		culture="Culture.aserai"
+		text="为室利佛逝转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_shili_1"
+				village_type="VillageType.fisherman"
+				hearth="581"
+				bound="Settlement.town_IA_shili"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_shili_2"
+		name="室利佛逝东郊"
+		posX="605.10"
+		posY="54.00"
+		culture="Culture.aserai"
+		text="室利佛逝辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_shili_2"
+				village_type="VillageType.silk_plant"
+				hearth="421"
+				bound="Settlement.town_IA_shili"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_shili_3"
+		name="室利佛逝西郊"
+		posX="580.60"
+		posY="60.90"
+		culture="Culture.aserai"
+		text="室利佛逝辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_shili_3"
+				village_type="VillageType.clay_mine"
+				hearth="481"
+				bound="Settlement.town_IA_shili"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pugan_1"
+		name="蒲甘东郊"
+		posX="637.00"
+		posY="62.00"
+		culture="Culture.aserai"
+		text="蒲甘辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_pugan_1"
+				village_type="VillageType.wheat_farm"
+				hearth="604"
+				bound="Settlement.town_IA_pugan"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pugan_2"
+		name="蒲甘西郊"
+		posX="619.00"
+		posY="61.00"
+		culture="Culture.aserai"
+		text="蒲甘辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_pugan_2"
+				village_type="VillageType.silk_plant"
+				hearth="444"
+				bound="Settlement.town_IA_pugan"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pugan_3"
+		name="蒲甘渡"
+		posX="632.80"
+		posY="54.00"
+		culture="Culture.aserai"
+		text="为蒲甘转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_pugan_3"
+				village_type="VillageType.fisherman"
+				hearth="504"
+				bound="Settlement.town_IA_pugan"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_zhenla_1"
+		name="真腊北郊"
+		posX="649.00"
+		posY="94.00"
+		culture="Culture.aserai"
+		text="真腊辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_zhenla_1"
+				village_type="VillageType.wheat_farm"
+				hearth="627"
+				bound="Settlement.town_IA_zhenla"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_zhenla_2"
+		name="真腊东郊"
+		posX="661.00"
+		posY="81.00"
+		culture="Culture.aserai"
+		text="真腊辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_zhenla_2"
+				village_type="VillageType.silk_plant"
+				hearth="467"
+				bound="Settlement.town_IA_zhenla"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_zhenla_3"
+		name="真腊西郊"
+		posX="643.00"
+		posY="86.00"
+		culture="Culture.aserai"
+		text="真腊辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_zhenla_3"
+				village_type="VillageType.date_farm"
+				hearth="527"
+				bound="Settlement.town_IA_zhenla"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_novgorod_1"
+		name="诺夫哥罗德北郊"
+		posX="596.70"
+		posY="610.80"
+		culture="Culture.sturgia"
+		text="诺夫哥罗德辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_novgorod_1"
+				village_type="VillageType.lumberjack"
+				hearth="430"
+				bound="Settlement.town_IA_novgorod"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_novgorod_2"
+		name="诺夫哥罗德港"
+		posX="603.00"
+		posY="624.00"
+		culture="Culture.sturgia"
+		text="为诺夫哥罗德转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_novgorod_2"
+				village_type="VillageType.fisherman"
+				hearth="490"
+				bound="Settlement.town_IA_novgorod"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_novgorod_3"
+		name="诺夫哥罗德东郊"
+		posX="603.00"
+		posY="617.00"
+		culture="Culture.sturgia"
+		text="诺夫哥罗德辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_novgorod_3"
+				village_type="VillageType.trapper"
+				hearth="550"
+				bound="Settlement.town_IA_novgorod"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kiev_1"
+		name="基辅北郊"
+		posX="646.80"
+		posY="608.10"
+		culture="Culture.sturgia"
+		text="基辅辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_kiev_1"
+				village_type="VillageType.lumberjack"
+				hearth="453"
+				bound="Settlement.town_IA_kiev"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kiev_2"
+		name="基辅渡"
+		posX="648.90"
+		posY="623.60"
+		culture="Culture.sturgia"
+		text="为基辅转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_kiev_2"
+				village_type="VillageType.fisherman"
+				hearth="513"
+				bound="Settlement.town_IA_kiev"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kiev_3"
+		name="基辅西郊"
+		posX="645.00"
+		posY="622.00"
+		culture="Culture.sturgia"
+		text="基辅辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_kiev_3"
+				village_type="VillageType.iron_mine"
+				hearth="573"
+				bound="Settlement.town_IA_kiev"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_moscow_1"
+		name="莫斯科北郊"
+		posX="738.70"
+		posY="608.80"
+		culture="Culture.sturgia"
+		text="莫斯科辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_moscow_1"
+				village_type="VillageType.lumberjack"
+				hearth="476"
+				bound="Settlement.town_IA_moscow"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_moscow_2"
+		name="莫斯科东郊"
+		posX="745.00"
+		posY="621.00"
+		culture="Culture.sturgia"
+		text="莫斯科辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_moscow_2"
+				village_type="VillageType.trapper"
+				hearth="536"
+				bound="Settlement.town_IA_moscow"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_moscow_3"
+		name="莫斯科南郊"
+		posX="735.80"
+		posY="611.80"
+		culture="Culture.sturgia"
+		text="莫斯科辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_moscow_3"
+				village_type="VillageType.iron_mine"
+				hearth="596"
+				bound="Settlement.town_IA_moscow"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kaijing_1"
+		name="开京东郊"
+		posX="763.00"
+		posY="266.00"
+		culture="Culture.khuzait"
+		text="开京辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_kaijing_1"
+				village_type="VillageType.silk_plant"
+				hearth="499"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_kaijing"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kaijing_2"
+		name="开京港"
+		posX="762.00"
+		posY="256.00"
+		culture="Culture.khuzait"
+		text="为开京转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_kaijing_2"
+				village_type="VillageType.fisherman"
+				hearth="559"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_kaijing"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kaijing_3"
+		name="开京西郊"
+		posX="745.00"
+		posY="264.00"
+		culture="Culture.khuzait"
+		text="开京辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_kaijing_3"
+				village_type="VillageType.wheat_farm"
+				hearth="619"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_kaijing"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pingan_1"
+		name="平安京西郊"
+		posX="739.00"
+		posY="306.00"
+		culture="Culture.khuzait"
+		text="平安京辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_pingan_1"
+				village_type="VillageType.wheat_farm"
+				hearth="522"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_pingan"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pingan_2"
+		name="平安京东郊"
+		posX="757.00"
+		posY="304.00"
+		culture="Culture.khuzait"
+		text="平安京辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_pingan_2"
+				village_type="VillageType.silk_plant"
+				hearth="582"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_pingan"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pingan_3"
+		name="平安京港"
+		posX="750.70"
+		posY="292.80"
+		culture="Culture.khuzait"
+		text="为平安京转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_pingan_3"
+				village_type="VillageType.fisherman"
+				hearth="422"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_pingan"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_luoxie_1"
+		name="逻些城东郊"
+		posX="307.90"
+		posY="153.90"
+		culture="Culture.khuzait"
+		text="逻些城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_luoxie_1"
+				village_type="VillageType.steppe_horse_ranch"
+				hearth="545"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_luoxie"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_luoxie_2"
+		name="逻些城西郊"
+		posX="293.00"
+		posY="154.00"
+		culture="Culture.khuzait"
+		text="逻些城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_luoxie_2"
+				village_type="VillageType.sheep_farm"
+				hearth="605"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_luoxie"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_luoxie_3"
+		name="逻些城泉"
+		posX="305.00"
+		posY="143.00"
+		culture="Culture.khuzait"
+		text="逻些城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_luoxie_3"
+				village_type="VillageType.salt_mine"
+				hearth="445"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_luoxie"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yangju_1"
+		name="羊苴咩城东郊"
+		posX="259.00"
+		posY="165.00"
+		culture="Culture.khuzait"
+		text="羊苴咩城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_yangju_1"
+				village_type="VillageType.sheep_farm"
+				hearth="568"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_yangju"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yangju_2"
+		name="羊苴咩城港"
+		posX="257.00"
+		posY="160.40"
+		culture="Culture.khuzait"
+		text="为羊苴咩城转运货物的水次，桅樯相接，脚夫昼夜不休。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_yangju_2"
+				village_type="VillageType.fisherman"
+				hearth="628"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_yangju"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yangju_3"
+		name="羊苴咩城西郊"
+		posX="247.00"
+		posY="168.30"
+		culture="Culture.khuzait"
+		text="羊苴咩城辖下的乡庄，田畴相接，炊烟相望，岁岁输粮入城。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_yangju_3"
+				village_type="VillageType.silver_mine"
+				hearth="468"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_yangju"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_baoda_gw"
+		name="报达卫城庄"
+		posX="275.20"
+		posY="72.00"
+		culture="Culture.aserai"
+		text="报达卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_baoda_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_baoda"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_damashi_gw"
+		name="大马士革堡庄"
+		posX="305.20"
+		posY="92.10"
+		culture="Culture.aserai"
+		text="大马士革堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_damashi_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_damashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yali_gw"
+		name="亚历山大堡庄"
+		posX="264.10"
+		posY="118.10"
+		culture="Culture.aserai"
+		text="亚历山大堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_yali_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_yali"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_qunv_gw"
+		name="曲女卫城庄"
+		posX="420.50"
+		posY="65.70"
+		culture="Culture.aserai"
+		text="曲女卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_qunv_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_qunv"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_huashi_gw"
+		name="华氏卫城庄"
+		posX="454.40"
+		posY="89.10"
+		culture="Culture.aserai"
+		text="华氏卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_huashi_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_huashi"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_deli_gw"
+		name="德里卫城庄"
+		posX="491.20"
+		posY="66.10"
+		culture="Culture.aserai"
+		text="德里卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_deli_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_deli"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_nalantuo_gw"
+		name="那烂陀堡庄"
+		posX="517.40"
+		posY="92.80"
+		culture="Culture.aserai"
+		text="那烂陀堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_nalantuo_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_nalantuo"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_shili_gw"
+		name="室利佛逝堡庄"
+		posX="598.30"
+		posY="66.10"
+		culture="Culture.aserai"
+		text="室利佛逝堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_shili_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_shili"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pugan_gw"
+		name="蒲甘卫城庄"
+		posX="632.80"
+		posY="64.90"
+		culture="Culture.aserai"
+		text="蒲甘卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_pugan_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_pugan"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_zhenla_gw"
+		name="真腊卫城庄"
+		posX="649.70"
+		posY="89.80"
+		culture="Culture.aserai"
+		text="真腊卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_zhenla_gw"
+				village_type="VillageType.date_farm"
+				hearth="320"
+				bound="Settlement.castle_IA_zhenla"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_novgorod_gw"
+		name="诺夫哥罗德堡庄"
+		posX="597.20"
+		posY="604.10"
+		culture="Culture.sturgia"
+		text="诺夫哥罗德堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_novgorod_gw"
+				village_type="VillageType.lumberjack"
+				hearth="320"
+				bound="Settlement.castle_IA_novgorod"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kiev_gw"
+		name="基辅堡庄"
+		posX="649.60"
+		posY="605.00"
+		culture="Culture.sturgia"
+		text="基辅堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_kiev_gw"
+				village_type="VillageType.lumberjack"
+				hearth="320"
+				bound="Settlement.castle_IA_kiev"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_moscow_gw"
+		name="莫斯科堡庄"
+		posX="739.20"
+		posY="602.10"
+		culture="Culture.sturgia"
+		text="莫斯科堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="village_comp_S5_2_village_IA_moscow_gw"
+				village_type="VillageType.lumberjack"
+				hearth="320"
+				bound="Settlement.castle_IA_moscow"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_sturgia"
+				wait_mesh="wait_sturgia_village"
+				castle_background_mesh="gui_bg_castle_sturgia" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="sturgia_village_e" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_kaijing_gw"
+		name="开京卫城庄"
+		posX="757.20"
+		posY="270.10"
+		culture="Culture.khuzait"
+		text="开京卫城脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_kaijing_gw"
+				village_type="VillageType.wheat_farm"
+				hearth="320"
+				gate_rotation="0.508"
+				bound="Settlement.castle_IA_kaijing"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_pingan_gw"
+		name="平安京堡庄"
+		posX="751.20"
+		posY="286.10"
+		culture="Culture.khuzait"
+		text="平安京堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_pingan_gw"
+				village_type="VillageType.wheat_farm"
+				hearth="320"
+				gate_rotation="0.508"
+				bound="Settlement.castle_IA_pingan"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_luoxie_gw"
+		name="逻些堡庄"
+		posX="300.50"
+		posY="159.80"
+		culture="Culture.khuzait"
+		text="逻些堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_luoxie_gw"
+				village_type="VillageType.wheat_farm"
+				hearth="320"
+				gate_rotation="0.508"
+				bound="Settlement.castle_IA_luoxie"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_yangju_gw"
+		name="羊苴咩堡庄"
+		posX="253.20"
+		posY="170.10"
+		culture="Culture.khuzait"
+		text="羊苴咩堡脚下的屯庄，为守军提供粮秣。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_yangju_gw"
+				village_type="VillageType.wheat_farm"
+				hearth="320"
+				gate_rotation="0.508"
+				bound="Settlement.castle_IA_yangju"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_taishan"
+		name="泰山"
+		posX="420.41"
+		posY="294.63"
+		culture="Culture.empire"
+		text="泰山雄峙东方，自古为封禅之地。山道盘曲，松柏夹阶，登顶可观日出云海。">
+		<Components>
+			<Village
+				id="village_comp_ES3_3_village_IA_taishan"
+				village_type="VillageType.sheep_farm"
+				hearth="340"
+				gate_rotation="0.258"
+				bound="Settlement.town_EW2"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_empire"
+				wait_mesh="wait_empire_village"
+				castle_background_mesh="gui_bg_castle_empire" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="empire_village_r" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_xihu"
+		name="西湖"
+		posX="512.10"
+		posY="330.20"
+		culture="Culture.empire"
+		text="西湖三面云山，一泓碧水。苏堤春晓，曲院风荷，游人如织。">
+		<Components>
+			<Village
+				id="village_comp_ES3_3_village_IA_xihu"
+				village_type="VillageType.fisherman"
+				hearth="340"
+				gate_rotation="0.258"
+				bound="Settlement.town_ES4"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_empire"
+				wait_mesh="wait_empire_village"
+				castle_background_mesh="gui_bg_castle_empire" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="empire_village_r" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_dongting"
+		name="洞庭"
+		posX="691.40"
+		posY="243.40"
+		culture="Culture.aserai"
+		text="洞庭湖衔远山、吞长江，浩浩汤汤。渔舟唱晚，雁阵惊寒。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_dongting"
+				village_type="VillageType.fisherman"
+				hearth="340"
+				bound="Settlement.town_A2"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_dunhuang"
+		name="敦煌"
+		posX="140.20"
+		posY="400.20"
+		culture="Culture.vlandia"
+		text="敦煌为西域孔道，鸣沙山下石窟千龛，壁画斑斓，商旅在此歇脚。">
+		<Components>
+			<Village
+				id="village_comp_V7_1_village_IA_dunhuang"
+				village_type="VillageType.clay_mine"
+				hearth="340"
+				gate_rotation="0.008"
+				bound="Settlement.castle_V2"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_vlanda"
+				wait_mesh="wait_vlandia_village"
+				castle_background_mesh="gui_bg_castle_vlanda" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="vlandia_village_m" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_penglai"
+		name="蓬莱"
+		posX="402.90"
+		posY="214.00"
+		culture="Culture.aserai"
+		text="蓬莱临海有阁，传为仙人居处。海市蜃楼偶现于烟波之间。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_penglai"
+				village_type="VillageType.fisherman"
+				hearth="340"
+				bound="Settlement.town_A6"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_emei"
+		name="峨眉"
+		posX="306.55"
+		posY="271.85"
+		culture="Culture.aserai"
+		text="峨眉山秀甲天下，云海佛光，古寺钟声自半山传来。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_emei"
+				village_type="VillageType.trapper"
+				hearth="340"
+				bound="Settlement.town_A1"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_jinzita"
+		name="金字塔"
+		posX="266.40"
+		posY="112.20"
+		culture="Culture.aserai"
+		text="黄沙深处三座巨冢参天，石阶直上塔尖。导游说这是上古帝王的陵寝，已矗立了数千年。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_jinzita"
+				village_type="VillageType.clay_mine"
+				hearth="340"
+				bound="Settlement.town_IA_yali"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_wuge"
+		name="吴哥窟"
+		posX="657.00"
+		posY="77.00"
+		culture="Culture.aserai"
+		text="密林深处石城连绵，五塔如莲萼初绽。回廊浮雕上刻满神魔争斗的往事。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_wuge"
+				village_type="VillageType.silk_plant"
+				hearth="340"
+				bound="Settlement.town_IA_zhenla"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_boruo"
+		name="婆罗浮屠"
+		posX="601.10"
+		posY="54.00"
+		culture="Culture.aserai"
+		text="整座山丘被凿成十层石坛，佛龛层层环绕。日出时塔影映在稻田水面上。">
+		<Components>
+			<Village
+				id="village_comp_A1_2_village_IA_boruo"
+				village_type="VillageType.wheat_farm"
+				hearth="340"
+				bound="Settlement.town_IA_shili"
+				background_crop_position="0.308"
+				background_mesh="menu_aserai_village_3"
+				wait_mesh="wait_aserai_village"
+				castle_background_mesh="gui_bg_castle_aserai" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="aserai_village_b" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_fushi"
+		name="富士山"
+		posX="742.00"
+		posY="295.00"
+		culture="Culture.khuzait"
+		text="峰顶终年积雪，如倒悬的白扇。山下温泉与樱林相接，行人多在驿馆歇脚。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_fushi"
+				village_type="VillageType.sheep_farm"
+				hearth="340"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_pingan"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_buda"
+		name="布达拉宫"
+		posX="307.70"
+		posY="149.80"
+		culture="Culture.khuzait"
+		text="红山上的宫堡层层叠起，金顶在高原强光下刺目。转经的人绕山而行，昼夜不绝。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_buda"
+				village_type="VillageType.sheep_farm"
+				hearth="340"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_luoxie"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+<Settlement
+		id="village_IA_cangshan"
+		name="苍山洱海"
+		posX="255.00"
+		posY="165.40"
+		culture="Culture.khuzait"
+		text="苍山十九峰横列如屏，洱海一泓收尽雪山倒影。渔家以船为家，以歌相呼。">
+		<Components>
+			<Village
+				id="castle_village_comp_K1_1_village_IA_cangshan"
+				village_type="VillageType.fisherman"
+				hearth="340"
+				gate_rotation="0.508"
+				bound="Settlement.town_IA_yangju"
+				background_crop_position="0.0"
+				background_mesh="gui_bg_village_battania"
+				wait_mesh="wait_khuzait_village"
+				castle_background_mesh="gui_bg_castle_battania" />
+		</Components>
+		<Locations
+			complex_template="LocationComplexTemplate.village_complex">
+			<Location
+				id="village_center"
+				scene_name="khuzait_village_h" />
+		</Locations>
+		<CommonAreas>
+			<Area
+				type="Pasture"
+				name="{=fOUsLdZR}Pasture" />
+			<Area
+				type="Thicket"
+				name="{=66Mzk0NZ}Thicket" />
+			<Area
+				type="Bog"
+				name="{=iXA5SttU}Bog" />
+		</CommonAreas>
+	</Settlement>
+</Settlements>

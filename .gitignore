@@ -17,3 +17,11 @@ logs/
 .idea/
 *.user
 *.suo
+
+# 开发期探针产物（probe.on 存在时才生成）
+probe.on
+probe_*.bin
+probe_*.csv
+probe_*.ppm
+probe_*.png
+ia_meta_snapshot_*.b64

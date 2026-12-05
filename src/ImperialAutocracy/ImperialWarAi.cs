@@ -82,8 +82,215 @@ namespace ImperialAutocracy
         /// <summary>每小时由战役事件调用：只纠正「在跟随/在待命」的队伍。</summary>
         internal static void OnHourlyTick()
         {
+            // 兜底：解除残留 encounter（菜单上下文被异常销毁但 encounter 还活着），
+            // 防止部队被冻死在大地图上。平时帧 tick 已在检测，这里只是保险。
+            IAEncounterHeal.Heal("hourly");
+
+            // 御令军团（点兵结团）每小时维持号令：进讨/镇守/随驾。
+            IAArmy.OnHourly();
+
+            // 皇帝全局军令（cmd != 0）优先于姿态与每军任务：
+            // 姿态/任务纠偏若照常运行，会每小时把军令改回自主行动——
+            // 这正是「下了军令却没一个领主听话」的根因之一。军令期间一律让位。
+            Hero p0 = IA.Player;
+            if (p0 != null && IA.GetInt(p0, "cmd", 0) != 0)
+            {
+                // 全局军令存续期（含 2/3/4 号）每小时重申：不然领主被旧令钉在城塞里再不动窝（实测教训）。
+                MaintainStandingOrder(p0);
+                return;
+            }
+            ThawLockedParties(p0);   // 军令已罢：解冻被 SetDoNotMakeNewDecisions(true) 锁住的领主
             Apply(false);
             ReapplyFollowIfNeeded();
+        }
+
+        /// <summary>
+        /// 罢令后的解冻：2/3/4 号军令存续期会对领主 SetDoNotMakeNewDecisions(true)，
+        /// 旧版没有任何恢复路径——罢令之后领主永久不再自主决策（不打仗、不征兵、不驰援）。
+        /// 军令归零后由本函数把非御令军团的锁 AI 标记逐一解除。
+        /// </summary>
+        private static void ThawLockedParties(Hero p)
+        {
+            IA.Safe("WarAI.Thaw", () =>
+            {
+                if (p == null) return;
+                if (!IATick.Throttle("warai.thaw", 3f)) return;
+                Kingdom k = IA.PlayerKingdom;
+                if (k == null && p.Clan == null) return;
+                int n = 0;
+                foreach (MobileParty mp in MobileParty.All)
+                {
+                    if (mp == null || mp.LeaderHero == null) continue;
+                    Hero lh = mp.LeaderHero;
+                    if (lh == p || lh.Clan == null) continue;
+                    if (IA.HasFlag(lh, "iaarmy")) continue;   // 御令军团由 IAArmy 自管，不在此解冻
+                    if (k != null ? lh.Clan.Kingdom != k : lh.Clan != p.Clan) continue;
+                    try { if (mp.Ai.DoNotMakeNewDecisions) { mp.Ai.SetDoNotMakeNewDecisions(false); n++; } } catch { }
+                }
+                if (n > 0) IA.Log("WarAI thaw: released " + n + " parties after command cleared");
+            });
+        }
+
+        /// <summary>
+        /// 军令存续期维护（每小时）。
+        /// 「随朕征伐」(mode=1) 需要持续维持：身边有敌就全军扑上去，否则保持护卫队形。
+        /// 2/3/4 号军令同样每小时维持：不然领主被旧令钉在城塞里再不动窝（实测教训）。
+        /// </summary>
+        private static void MaintainStandingOrder(Hero p)
+        {
+            IA.Safe("WarAI.Maintain", () =>
+            {
+                int mode = IA.GetInt(p, "cmd", 0);
+                if (mode == 0) return;
+                Kingdom k = IA.PlayerKingdom;
+                MobileParty main = MobileParty.MainParty;
+                if (k == null && p.Clan == null) return;
+
+                if (mode == 1)
+                {
+                    if (main == null || !main.IsActive) return;
+                    MobileParty foe = EnemyNearPlayer(main, 30f);
+                    int n = 0;
+                    foreach (MobileParty mp in MobileParty.All)
+                    {
+                        if (mp == null || !mp.IsActive || mp.LeaderHero == null) continue;
+                        Hero lh = mp.LeaderHero;
+                        if (lh == p || lh.Clan == null) continue;
+                        if (IA.HasFlag(lh, "iaarmy")) continue;   // 御令军团不随全局军令
+                        // 全阵营本国领主 + 玩家家族（伙伴/大臣领兵）都在军令节制内
+                        if (k != null ? lh.Clan.Kingdom != k : lh.Clan != p.Clan) continue;
+                        if (mp.MapEvent != null) continue;       // 正在交战，不打断
+                        if (mp.BesiegedSettlement != null) continue;
+                        if (mp.Army != null && mp.Army.LeaderParty != mp) continue;
+                        if (mp.Army != null && mp.Army.Cohesion <= 1f) continue;  // 溃散中军团，交引擎自了  // 军团成员随军团
+                        if (foe != null)
+                        {
+                            mp.SetMoveEngageParty(foe, MobileParty.NavigationType.Default);
+                            n++;
+                        }
+                        else if (!(mp.DefaultBehavior == AiBehavior.EscortParty && mp.TargetParty == main))
+                        {
+                            // 没有敌情且已在校准护卫状态的队伍不重复下令，避免反复重算路径
+                            mp.SetMoveEscortParty(main, MobileParty.NavigationType.Default, false);
+                            n++;
+                        }
+                    }
+                    if (n > 0) IA.Log("WarAI maintain(mode=1): " + n + " parties -> " +
+                                      (foe != null ? "engage " + foe.Name : "escort"));
+                    return;
+                }
+
+                // 2 合围 / 3 回防疆土 / 4 战略进攻：每小时重申军令，
+                // 闲在城塞里的队伍（含被旧令钉住的）一律重新驱使。
+                Settlement target = null;
+                if (mode == 2)
+                {
+                    string id = IA.GetMeta(p, "cmdtarget");
+                    if (!string.IsNullOrEmpty(id)) target = Settlement.Find(id);
+                    if (target == null)
+                    {
+                        // 目标城已不存在：军令必须作废并解锁全军，否则 cmd 永远非 0、
+                        // 每小时重复锁 AI 且正常 WarAI 永不运行。
+                        IA.SetMeta(p, "cmd", "0"); IA.SetMeta(p, "cmdtarget", "");
+                        IA.Notify("合围目标已不存，军令作废，诸军自便。");
+                        ThawLockedParties(p);
+                        return;
+                    }
+                }
+                int m = 0;
+                foreach (MobileParty mp in MobileParty.All)
+                {
+                    if (mp == null || !mp.IsActive || mp.LeaderHero == null) continue;
+                    Hero lh = mp.LeaderHero;
+                    if (lh == p || lh.Clan == null) continue;
+                    if (IA.HasFlag(lh, "iaarmy")) continue;
+                    if (k != null ? lh.Clan.Kingdom != k : lh.Clan != p.Clan) continue;
+                    if (mp.MapEvent != null || mp.BesiegedSettlement != null) continue;
+                    if (mp.Army != null && mp.Army.LeaderParty != mp) continue;
+                        if (mp.Army != null && mp.Army.Cohesion <= 1f) continue;  // 溃散中军团，交引擎自了
+                    if (mp.MemberRoster == null || mp.MemberRoster.TotalManCount <= 0) continue;  // 0 兵残军留城征兵
+
+                    try { mp.Ai.SetDoNotMakeNewDecisions(true); } catch { }
+                    if (mode == 2)
+                    {
+                        // 已在攻此城的不再重申，免路径反复重算
+                        if (mp.DefaultBehavior == AiBehavior.BesiegeSettlement && mp.TargetSettlement == target) continue;
+                        mp.SetMoveBesiegeSettlement(target, MobileParty.NavigationType.Default);
+                        m++;
+                        continue;
+                    }
+                    if (mode == 3)
+                    {
+                        MobileParty invader = InvaderNear(k, mp.Position);
+                        if (invader != null)
+                        {
+                            if (mp.DefaultBehavior == AiBehavior.EngageParty && mp.TargetParty == invader) continue;
+                            mp.SetMoveEngageParty(invader, MobileParty.NavigationType.Default);
+                            m++;
+                            continue;
+                        }
+                        Settlement fort = NearestFort(mp.Position, true);
+                        if (fort != null)
+                        {
+                            // 已在正确镇守位的不再重申，免路径反复重算
+                            if (mp.DefaultBehavior == AiBehavior.DefendSettlement && mp.TargetSettlement == fort) continue;
+                            mp.SetMoveDefendSettlement(fort, false, MobileParty.NavigationType.Default);
+                            m++;
+                        }
+                        continue;
+                    }
+                    // mode 4：战略进攻
+                    if (mp.DefaultBehavior == AiBehavior.BesiegeSettlement ||
+                        mp.DefaultBehavior == AiBehavior.EngageParty) continue;
+                    MobileParty foe = NearestEnemyParty(mp.Position, main);
+                    if (foe != null)
+                    {
+                        mp.SetMoveEngageParty(foe, MobileParty.NavigationType.Default);
+                        m++;
+                    }
+                    else
+                    {
+                        Settlement ef = NearestFort(mp.Position, false);
+                        if (ef != null) { mp.SetMoveBesiegeSettlement(ef, MobileParty.NavigationType.Default); m++; }
+                    }
+                }
+                if (m > 0) IA.Log("WarAI maintain(mode=" + mode + "): " + m + " parties");
+            });
+        }
+
+        /// <summary>入侵者：围我城塞之敌最优先，其次深入我境（距我城塞 60 里内）之敌正规军。</summary>
+        private static MobileParty InvaderNear(Kingdom k, CampaignVec2 origin)
+        {
+            if (k == null) return null;
+            MobileParty best = null;
+            float bestScore = float.MaxValue;
+            IA.Safe("WarAI.InvaderNear", () =>
+            {
+                foreach (MobileParty mp in MobileParty.All)
+                {
+                    if (mp == null || !mp.IsActive || mp.LeaderHero == null || mp.IsDisorganized) continue;
+                    if (mp.MapFaction == null || !IsEnemyFaction(mp.MapFaction)) continue;
+                    if (mp.MemberRoster == null || mp.MemberRoster.TotalManCount <= 0) continue;
+                    if (!mp.IsLordParty && mp.MemberRoster.TotalManCount < 60) continue;
+                    if (mp.BesiegedSettlement != null && mp.BesiegedSettlement.MapFaction == k)
+                    {
+                        float d = mp.Position.Distance(origin) * 0.3f;
+                        if (d < bestScore) { bestScore = d; best = mp; }
+                        continue;
+                    }
+                    foreach (Settlement st in Settlement.All)
+                    {
+                        if (st == null || !st.IsFortification || st.MapFaction != k) continue;
+                        if (mp.Position.Distance(st.Position) <= 60f)
+                        {
+                            float d2 = mp.Position.Distance(origin) * 0.7f;
+                            if (d2 < bestScore) { bestScore = d2; best = mp; }
+                            break;
+                        }
+                    }
+                }
+            });
+            return best;
         }
 
         /// <summary>
@@ -157,6 +364,8 @@ namespace ImperialAutocracy
             if (mp.MapEvent != null) return false;                                   // 正在交战，不打断
             if (mp.BesiegedSettlement != null) return false;                         // 正在围城，不打断
             if (mp.Army != null && mp.Army.LeaderParty != mp) return false;          // 军团成员由军团统一行动
+            try { if (mp.Army != null && mp.Army.Cohesion <= 1f) return false; } catch { }  // 溃散中军团不插手
+            if (IA.HasFlag(mp.LeaderHero, "iaarmy")) return false;                   // 御令军团只奉「军团号令」
 
             int task = posture;                                                      // 0 自主 / 1 随驾 / 2 镇守
             try
@@ -295,10 +504,12 @@ namespace ImperialAutocracy
             try { return k.IsAtWarWith(f); } catch { return false; }
         }
 
-        /// <summary>玩家身边 radius 距离内最近的敌军；没有则返回 null。</summary>
+        /// <summary>玩家身边 radius 距离内最近的敌军；没有则返回 null。
+        /// 太仆寺卿在任（车马政）→ 索敌半径加阔 15，诸军接敌更快。</summary>
         internal static MobileParty EnemyNearPlayer(MobileParty main, float radius)
         {
             if (main == null || !main.IsActive) return null;
+            radius += IASanGong.MarchBonus();
             MobileParty best = null;
             float bestD = radius;
             IA.Safe("WarAI.EnemyNearPlayer", () =>

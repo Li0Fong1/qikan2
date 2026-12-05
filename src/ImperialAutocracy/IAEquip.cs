@@ -85,7 +85,11 @@ namespace ImperialAutocracy
                     if (it.Value <= 0) continue;
                     if (it.NotMerchandise) continue;
                     if (it.IsUniqueItem) continue;
-                    if (it.IsFood || it.IsBannerItem || it.IsAnimal) continue;
+                    if (it.IsFood || it.IsBannerItem) continue;
+                    // 旧版这里写的是「IsAnimal 一律跳过」，可战马本身就是 Animal，
+                    // 于是 Horse 池恒为空，赐装永远配不上坐骑（日志实测 马=0）。
+                    // 只排掉真正的牲口（牛羊猪鸡），马与马具照收。
+                    if (it.IsAnimal && it.ItemType != ItemObject.ItemTypeEnum.Horse) continue;
 
                     switch (it.ItemType)
                     {
@@ -149,11 +153,41 @@ namespace ImperialAutocracy
                 {
                     if (kv.Value != id) continue;
                     string k = kv.Key ?? "";
-                    if (k == "post_zhongshu" || k == "post_menxia" || k == "post_shangshu" || k == "post_shoufu")
-                        best = Math.Max(best, 8);
+                    // 旧版只认三省+首辅与 bu_，于是身兼大学士、御史大夫、节度使、
+                    // 三师九卿的人一律被判成「0 品」（实测日志：朕：官职品 0），
+                    // 赐装等级也就永远按最低档给。这里按职务实权完整分档。
+                    if (k == "post_taishi" || k == "post_taifu" || k == "post_taibao" ||
+                        k == "post_zhongshu" || k == "post_menxia" || k == "post_shangshu" ||
+                        k == "post_shoufu" || k == "post_yushi" || k == "post_dianqian" || k == "post_shumi")
+                        best = Math.Max(best, 8);   // 枢密使与殿前同列：旧版漏档致枢密使赐装/官品按白身计
+                    else if (k.StartsWith("post_daxue", StringComparison.Ordinal)) best = Math.Max(best, 7);
                     else if (k.StartsWith("bu_", StringComparison.Ordinal)) best = Math.Max(best, 7);
+                    else if (k.StartsWith("buz_", StringComparison.Ordinal)) best = Math.Max(best, 6);
+                    else if (k.StartsWith("post_taichang", StringComparison.Ordinal) ||
+                             k.StartsWith("post_guanglu", StringComparison.Ordinal) ||
+                             k.StartsWith("post_weiwei", StringComparison.Ordinal) ||
+                             k.StartsWith("post_taipu", StringComparison.Ordinal) ||
+                             k.StartsWith("post_dali", StringComparison.Ordinal) ||
+                             k.StartsWith("post_honglu", StringComparison.Ordinal) ||
+                             k.StartsWith("post_sinong", StringComparison.Ordinal) ||
+                             k.StartsWith("post_taifusi", StringComparison.Ordinal) ||
+                             k.StartsWith("post_zongzheng", StringComparison.Ordinal))
+                        best = Math.Max(best, 6);
+                    else if (k.StartsWith("post_jd", StringComparison.Ordinal)) best = Math.Max(best, 6);
                     else if (k.StartsWith("jx_", StringComparison.Ordinal)) best = Math.Max(best, 6);
                     else if (k.StartsWith("office_", StringComparison.Ordinal)) best = Math.Max(best, 5);
+                }
+                // 无具体职务者，按品级档位折算（郡守 4 / 县令 3 / 尚书档 7）
+                if (best == 0)
+                {
+                    int o2;
+                    if (int.TryParse(IA.GetMeta(h, "office2") ?? "", out o2))
+                    {
+                        if (o2 == 0) best = 8;
+                        else if (o2 == 1) best = 7;
+                        else if (o2 == 2) best = 4;
+                        else if (o2 == 3) best = 3;
+                    }
                 }
                 return best;
             }, 0);
@@ -174,24 +208,28 @@ namespace ImperialAutocracy
             return IAJunZhi.LevelOf(h);
         }
 
+        /// <summary>原始品级（不 clamp 到 [1,8]）：无官无爵无功者按 0 计。</summary>
+        private static int RawGradeOf(Hero h, string mode)
+        {
+            switch (mode)
+            {
+                case "office": return OfficeGrade(h);
+                case "rank": return IARanks.LevelOf(h);
+                case "merit": return IARanks.LevelForMerit(IA.GetInt(h, "merit"));
+                case "junzhi": return IAJunZhi.LevelOf(h);
+                default:
+                    return Math.Max(Math.Max(OfficeGrade(h), IARanks.LevelOf(h)),
+                                    Math.Max(IAJunZhi.LevelOf(h), IARanks.LevelForMerit(IA.GetInt(h, "merit"))));
+            }
+        }
+
         /// <summary>按某一类定品；max 取四类中最高者。</summary>
         internal static int GradeOf(Hero h, string mode)
         {
             return IA.Safe("IAEquip.GradeOf", () =>
             {
                 if (h == null) return 1;
-                int g;
-                switch (mode)
-                {
-                    case "office": g = OfficeGrade(h); break;
-                    case "rank": g = RankGrade(h); break;
-                    case "merit": g = MeritGrade(h); break;
-                    case "junzhi": g = JunGrade(h); break;
-                    default:
-                        g = Math.Max(Math.Max(OfficeGrade(h), IARanks.LevelOf(h)),
-                                     Math.Max(IAJunZhi.LevelOf(h), IARanks.LevelForMerit(IA.GetInt(h, "merit"))));
-                        break;
-                }
+                int g = RawGradeOf(h, mode);
                 if (g < 1) g = 1;
                 if (g > MaxGrade) g = MaxGrade;
                 return g;
@@ -308,11 +346,11 @@ namespace ImperialAutocracy
                 if (p == null || p.Clan == null) return list;
                 try
                 {
-                    if (IA.IsAliveAndActive(p)) list.Add(p);
+                    // 皇帝本人不进一键颁赐名单（御体换装另有专钮，绝不混颁）
                     foreach (Hero h in p.Clan.Heroes)
-                        if (IA.IsAliveAndActive(h) && h.Age >= 16f && !list.Contains(h)) list.Add(h);
+                        if (IA.IsAliveAndActive(h) && h != p && h.Age >= 16f && !list.Contains(h)) list.Add(h);
                     foreach (Hero h in p.Clan.Companions)
-                        if (IA.IsAliveAndActive(h) && h.Age >= 16f && !list.Contains(h)) list.Add(h);
+                        if (IA.IsAliveAndActive(h) && h != p && h.Age >= 16f && !list.Contains(h)) list.Add(h);
                 }
                 catch { }
                 return list;
@@ -326,6 +364,8 @@ namespace ImperialAutocracy
                 int n = 0;
                 foreach (Hero h in Targets())
                 {
+                    // 与菜单人数口径（CountByMode）一致：无品白身不参与「按品定装」，否则会被压低品换装。
+                    if (RawGradeOf(h, mode) <= 0) continue;
                     IA.Safe("IAEquip.GrantOne", () =>
                     {
                         Equip(h, GradeOf(h, mode));
@@ -381,7 +421,7 @@ namespace ImperialAutocracy
                     IAMenu.Act("eq.self", () => { Equip(IA.Player, GradeOf(IA.Player, "max")); IA.Notify("已为陛下换装。"); }),
                     false, 7, false, null);
 
-                s.AddGameMenuOption("ia_equip", "ia_eq_leave", "返回上一步",
+                s.AddGameMenuOption("ia_equip", "ia_eq_leave", "返回",
                     IAMenu.Cond(() => true), IAMenu.Act("eq.leave", () => IAMenu.Open("ia_rank")), false, 99, false, null);
 
                 IA.Log("IAEquip menus registered: ia_equip");
@@ -416,7 +456,7 @@ namespace ImperialAutocracy
             return IA.Safe("IAEquip.CountByMode", () =>
             {
                 int n = 0;
-                foreach (Hero h in Targets()) if (GradeOf(h, mode) > 0) n++;
+                foreach (Hero h in Targets()) if (RawGradeOf(h, mode) > 0) n++;   // 有品者才计，白身不计
                 return n;
             }, 0);
         }

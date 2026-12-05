@@ -8,11 +8,15 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <OutputPath>..\..\bin\Win64_Shipping_Client\</OutputPath>
-    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>CS0108;CS0114;CS0649;CS0169;CS0414</NoWarn>
     <GameBin>$(MSBuildThisFileDirectory)..\..\..\..\bin\Win64_Shipping_Client</GameBin>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="TaleWorlds.AchievementSystem"><HintPath>$(GameBin)\TaleWorlds.AchievementSystem.dll</HintPath><Private>false</Private></Reference>

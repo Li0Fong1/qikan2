@@ -167,7 +167,7 @@ namespace ImperialAutocracy
             Entry e;
             DateTime now = DateTime.UtcNow;
             if (Cache.TryGetValue(key, out e) && e != null && (now - e.At).TotalMilliseconds < CacheMs)
-                return e.List;
+                return new List<Hero>(e.List);   // 返回副本：调用方常会原地 Sort，不能污染缓存本体
 
             var list = new List<Hero>();
             try
@@ -187,7 +187,7 @@ namespace ImperialAutocracy
                     if ((now - kv.Value.At).TotalMilliseconds > CacheMs * 4) stale.Add(kv.Key);
                 foreach (string k in stale) Cache.Remove(k);
             }
-            return list;
+            return new List<Hero>(list);   // 同上：缓存与调用方各持一份
         }
 
         internal static void Invalidate()

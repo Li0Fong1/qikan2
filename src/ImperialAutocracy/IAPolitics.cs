@@ -86,10 +86,74 @@ namespace ImperialAutocracy
             "吏部尚书", "户部尚书", "礼部尚书", "兵部尚书", "刑部尚书", "工部尚书",
         };
 
+        /// <summary>去职：清玩家侧任命键；若此人不再兼任何职，则一并清其身上的 office2，
+        /// 免得每日官僚结算把已去职者照旧点名（考功/俸禄残留）。</summary>
+        private static void VacatePost(Hero p, string key, Hero h)
+        {
+            IA.SetMeta(p, key, "");
+            IA.Safe("Pol.VacatePost", () =>
+            {
+                if (h == null) return;
+                string hid = h.StringId ?? "";
+                foreach (string k in PostKeys)
+                {
+                    string id = IA.GetMeta(p, k);
+                    if (!string.IsNullOrEmpty(id) && id == hid) return;   // 仍兼他职
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    string id = IA.GetMeta(p, "post_daxue" + i);
+                    if (!string.IsNullOrEmpty(id) && id == hid) return;
+                }
+                // 兼任检查必须覆盖全部任职键：旧版漏了御史/侍郎/三师九卿/节度/锦衣卫/枢密/太守，
+                // 会误判「不再兼任何职」而把仍任他职者的 office2 清掉（或留任者被当成无官）。
+                string[] extra =
+                {
+                    "post_yushi", "post_jy", "post_shumi", "post_dianqian",
+                    "post_taishi", "post_taifu", "post_taibao",
+                    "post_taichang", "post_zongzheng", "post_guanglu", "post_weiwei",
+                    "post_taipu", "post_dali", "post_honglu", "post_sinong", "post_taifusi",
+                    "buz_libu", "buz_hubu", "buz_libu2", "buz_bingbu", "buz_xingbu", "buz_gongbu",
+                    "post_jd0", "post_jd1", "post_jd2", "post_jdfu0", "post_jdfu1", "post_jdfu2"
+                };
+                foreach (string k in extra)
+                {
+                    string id = IA.GetMeta(p, k);
+                    if (!string.IsNullOrEmpty(id) && id == hid) return;
+                }
+                // 人物侧的地方/军职标记也算在职
+                if (!string.IsNullOrEmpty(IA.GetMeta(h, "jd")) ||
+                    !string.IsNullOrEmpty(IA.GetMeta(h, "jy")) ||
+                    !string.IsNullOrEmpty(IA.GetMeta(h, "dep")) ||
+                    !string.IsNullOrEmpty(IA.GetMeta(h, "xunfu")) ||
+                    !string.IsNullOrEmpty(IAOfficials.RoleOf(h))) return;
+                IA.SetMeta(h, "office2", "");
+                IA.SetMeta(h, "offcivil", "");   // 去职即脱文官标记，免得残留被按文官档发俸/考课
+                IA.Log("VacatePost: office2 cleared for " + IARanks.Name(h));
+            });
+        }
+
         internal static string PostNameOf(string key)
         {
             int i = Array.IndexOf(PostKeys, key);
             return i >= 0 ? PostNames[i] : "官职";
+        }
+
+        /// <summary>授三省/首辅/六部实职：写任命键、入尚书品级（office2=1）、标文官，
+        /// 并清被替换旧任的品级（旧任若不再兼他职）。</summary>
+        private static void GrantCivilPost(Hero p, string key, Hero h)
+        {
+            if (p == null || h == null || string.IsNullOrEmpty(key)) return;
+            string old = IA.GetMeta(p, key);
+            if (!string.IsNullOrEmpty(old) && old != (h.StringId ?? ""))
+            {
+                Hero oh = Hero.Find(old);
+                if (oh != null && oh != h) VacatePost(p, key, oh);   // 清键，并视其是否兼他职收回 office2
+            }
+            IA.SetMeta(p, key, h.StringId ?? "");
+            IA.SetMeta(h, "office2", "1");
+            IA.SetMeta(h, "offcivil", "1");
+            OnAppointed(h);
         }
 
         // 罪名
@@ -250,7 +314,8 @@ namespace ImperialAutocracy
             Hero p = P;
             try
             {
-                if (p != null && p.Clan != null && h.Clan == p.Clan) return "di";   // 宗室外戚
+                // 伙伴挂 CompanionOf 时 h.Clan 就是玩家家族，按帝党算。
+                if (p != null && p.Clan != null && h.Clan == p.Clan) return "di";
                 int honor = h.GetTraitLevel(DefaultTraits.Honor);
                 int valor = h.GetTraitLevel(DefaultTraits.Valor);
                 int calc = h.GetTraitLevel(DefaultTraits.Calculating);
@@ -412,15 +477,23 @@ namespace ImperialAutocracy
             for (int i = 0; i < 5; i++) total += raw[i];
             if (total <= 0f) total = 1f;
 
+            // 最大余数法分配 100：先取整、再把差额按余数从大到小补给各党。
+            // 旧版「逐项 round + 钳下限1 + 差额全塞帝党」在 acc>100 时会把帝党减成负数再钳回1，
+            // 导致五党之和变成 101+，连带 SupportPercent/DominantFac 判定失真。
+            var exact = new float[5];
+            var rem = new float[5];
             int acc = 0;
             for (int i = 0; i < 5; i++)
             {
-                Inf[i] = (int)Math.Round(raw[i] / total * 100f);
-                if (Inf[i] < 1) Inf[i] = 1;
+                exact[i] = raw[i] / total * 100f;
+                Inf[i] = (int)Math.Floor(exact[i]);
+                rem[i] = exact[i] - Inf[i];
                 acc += Inf[i];
             }
-            Inf[4] += 100 - acc;
-            if (Inf[4] < 1) Inf[4] = 1;
+            int need = 100 - acc;   // 0..4
+            var order = new[] { 0, 1, 2, 3, 4 };
+            Array.Sort(order, (a, b) => rem[b].CompareTo(rem[a]));
+            for (int i = 0; i < need && i < 5; i++) Inf[order[i]]++;
         }
 
         internal static int Influence(string fac)
@@ -464,6 +537,67 @@ namespace ImperialAutocracy
                     if (Inf[i] >= 50 && hold[i] * 2 >= filled) return FacIds[i];
                 return null;
             }, null);
+        }
+
+        /// <summary>
+        /// 廷议能否被在朝对立诸党阻挠：反对势力压过支持势力，则由最强敌党出面封驳。
+        /// 支持＝主议党＋与其无怨之党；反对＝与其对立度≥6 之党。
+        /// </summary>
+        private static bool ProposalBlocked(int pro, out string blocker, out int support, out int oppose)
+        {
+            blocker = null; support = 0; oppose = 0;
+            if (pro < 0 || pro > 3) return false;
+            EnsureSnap();
+            support = Inf[pro];
+            int bi = -1;
+            for (int i = 0; i < 4; i++)
+            {
+                if (i == pro) continue;
+                int ant = Antagonism(pro, i);
+                if (ant <= 2) support += Inf[i];
+                else if (ant >= 6) { oppose += Inf[i]; if (bi < 0 || Inf[i] > Inf[bi]) bi = i; }
+            }
+            if (oppose < 30 || oppose <= support) return false;
+            blocker = bi >= 0 ? FacName(FacIds[bi]) : "群臣";
+            return true;
+        }
+
+        /// <summary>
+        /// 任命能否被敌党阻挠：所任之人所属党派，若被势力更大、怨望已深的对立党所恶，
+        /// 则其任命会被封驳（皇帝仍可改走御笔专授）。
+        /// </summary>
+        private static bool AppointBlocked(Hero cand, out string blocker)
+        {
+            blocker = null;
+            if (cand == null) return false;
+            int ci = Array.IndexOf(FacIds, FacOf(cand));
+            if (ci < 0 || ci == 4) return false;         // 无党或帝党不遭阻挠
+            EnsureSnap();
+            int bi = -1, best = -1;
+            for (int i = 0; i < 4; i++)
+            {
+                if (i == ci || Antagonism(ci, i) < 6) continue;
+                if (Inf[i] > best) { best = Inf[i]; bi = i; }
+            }
+            if (bi < 0 || best < 25) return false;
+            if (best < Inf[ci] + 10) return false;
+            if (Anger(FacIds[bi]) < 50) return false;
+            blocker = FacName(FacIds[bi]);
+            return true;
+        }
+
+        /// <summary>廷议态势一行：支持／阻挠比例，若可被封驳则注明须中旨。</summary>
+        internal static string ProposalBalance()
+        {
+            return IA.Safe("Pol.Balance", () =>
+            {
+                if (string.IsNullOrEmpty(PropType())) return "";
+                string blocker; int support, oppose;
+                bool blocked = ProposalBlocked(PropFac(), out blocker, out support, out oppose);
+                string s = " · 拥 " + support + "% ／ 阻 " + oppose + "%";
+                if (blocked) s += "（" + blocker + "可封驳，须中旨强推）";
+                return s;
+            }, "");
         }
 
         internal static int KeyPostsHeld(string fac)
@@ -573,8 +707,6 @@ namespace ImperialAutocracy
         private static void ClearProp()
         {
             SaveProp("", "", "", 0);
-            Hero p = P;
-            if (p != null) IA.SetInt(p, "pol_next", IATick.Today + 8);
         }
 
         internal static bool HasProp()
@@ -840,7 +972,10 @@ namespace ImperialAutocracy
         // 圣裁：准奏 / 朱批不准 / 中旨独断 / 留中
         // ==================================================================
 
-        internal static void Approve()
+        /// <summary>准奏：受在朝党争约束，敌党势大可封驳；中旨独断（force=true）则强推。</summary>
+        internal static void Approve() { ApproveCore(false); }
+
+        private static void ApproveCore(bool force)
         {
             IA.Safe("Pol.Approve", () =>
             {
@@ -852,6 +987,20 @@ namespace ImperialAutocracy
                 int pro = PropFac();
                 string title = PropTitle();
 
+                if (!force)
+                {
+                    string blocker; int support, oppose;
+                    if (ProposalBlocked(pro, out blocker, out support, out oppose))
+                    {
+                        AddAnger(FacIds[pro], 6);
+                        IA.Notify("廷议受阻：" + blocker + "联结诸党力持异议（阻 " + oppose + "%／持 " + support +
+                                  "%），此议不果。可行「中旨独断」强推。");
+                        AddLog("廷议受阻：" + blocker + "阻" + FacNames[pro] + "所请。");
+                        IA.Log("Proposal blocked: " + title + " by " + blocker);
+                        return;   // 保留议案，可改日中旨
+                    }
+                }
+
                 switch (t)
                 {
                     case "impeach":
@@ -860,12 +1009,15 @@ namespace ImperialAutocracy
                             if (IA.IsAliveAndActive(h))
                             {
                                 StripPosts(h);
+                                // 罢官只是行政处分；刑责另立案，移诏狱勘问，由玩家决定罚金/流放/处斩。
+                                string charge = Charges[Math.Min(Charges.Length - 1, Math.Max(0, PropBInt()))];
+                                IAJail.OpenCase(h, string.IsNullOrEmpty(charge) ? "贪墨" : charge);
                                 AddMom(FacIds[pro], 5);
                                 AddMom(FacOf(h) ?? "di", -4);
                                 AddAuthority(1);
                                 p.ChangeHeroGold(300);
-                                AddLog(FacNames[pro] + "劾罢" + IARanks.Name(h) + "，抄没三百金。");
-                                IA.Notify("准奏：" + IARanks.Name(h) + "罢官，抄没赃银三百两。");
+                                AddLog(FacNames[pro] + "劾罢" + IARanks.Name(h) + "，抄没三百金，移交诏狱。");
+                                IA.Notify("准奏：" + IARanks.Name(h) + "罢官，抄没赃银三百两，移交诏狱勘问。");
                             }
                         }
                         break;
@@ -875,7 +1027,7 @@ namespace ImperialAutocracy
                             if (IA.IsAliveAndActive(h) && !string.IsNullOrEmpty(b))
                             {
                                 string old = IA.GetMeta(p, b);
-                                IA.SetMeta(p, b, h.StringId ?? "");
+                                GrantCivilPost(p, b, h);   // 写任命键，并入品级/标文官，清旧任品级
                                 if (!string.IsNullOrEmpty(old))
                                 {
                                     Hero oh = Hero.Find(old);
@@ -903,7 +1055,7 @@ namespace ImperialAutocracy
                             if (p.Gold < 900) { IA.Notify("国库不足九百金，军费无从筹措。"); return; }
                             p.ChangeHeroGold(-900);
                             foreach (Settlement st in IAInstitutionBehavior.Commanderies())
-                                IA.Safe("pol.mil", () => { if (st.IsFortification) st.Militia += 35f; });
+                                IA.Safe("pol.mil", () => { if (st.IsFortification) IA.AddMilitia(st, 35f); });
                             AddMom("wu", 6);
                             AddAuthority(2);
                             AddLog("准武勋所请，增军费九百万，诸城镇补民兵。");
@@ -917,8 +1069,20 @@ namespace ImperialAutocracy
                             AddAnger("xin", 15);
                             AddAnger("qing", -10);
                             AddAuthority(2);
-                            AddLog("清流以天变入谏，诏罢新法之议。");
-                            IA.Notify("准奏：暂罢新法，以答天谴。");
+                            // 旧版只改党争数字，文案说「罢新法」却不动 decree：
+                            // 这里真的撤回中书待批之诏；已批红施行者不可逆，只能撤回未行者。
+                            int pending = IA.GetInt(p, "decree", -1);
+                            string revoked = "";
+                            if (pending >= 0)
+                            {
+                                revoked = IAInstitutionBehavior.DecreeNameOf(pending);
+                                IA.SetInt(p, "decree", -1);
+                            }
+                            AddLog("清流以天变入谏，诏罢新法之议。" +
+                                   (revoked.Length > 0 ? "撤回「" + revoked + "」。" : "时无待批新法。"));
+                            IA.Notify(revoked.Length > 0
+                                ? "准奏：撤回「" + revoked + "」，以答天谴。"
+                                : "准奏：时无待批新法，天变之议留中。");
                         }
                         break;
                 }
@@ -956,6 +1120,7 @@ namespace ImperialAutocracy
                 Hero p = P;
                 if (p == null || !HasProp()) return;
                 string title = PropTitle();
+                ApproveCore(true);   // 强推：绕过党争封驳，照准施行（含劾罢、授官、施政、军费）
                 AddAuthority(5);
                 for (int i = 0; i < 4; i++) { AddAnger(FacIds[i], 4); AddMom(FacIds[i], -2); }
                 AddLog("中旨独断：" + title + "，诸司不得再议。");
@@ -1025,6 +1190,7 @@ namespace ImperialAutocracy
                 AddLog("出镇封" + IARanks.Name(h) + "，仍隶宗籍，兵听调遣。");
                 // 群臣见有地可封，皆生觊觎
                 for (int i = 0; i < 4; i++) if (FacIds[i] != f) AddAnger(FacIds[i], 1);
+                IAPick.Invalidate();   // 归党已变，人选/派系缓存必须失效，否则短时期内仍按旧党算势力
             });
         }
 
@@ -1035,6 +1201,42 @@ namespace ImperialAutocracy
                 if (h == null) return;
                 string f = FacOf(h);
                 if (IsValidFac(f)) { AddMom(f, 3); AddAnger(f, -5); }
+            });
+        }
+
+        /// <summary>诏狱释放：其党羽感恩，清流称宽。</summary>
+        internal static void OnRelease(Hero h)
+        {
+            IA.Safe("Pol.OnRelease", () =>
+            {
+                if (h == null) return;
+                string f = FacOf(h);
+                if (IsValidFac(f)) { AddMom(f, 4); AddAnger(f, -6); }
+                AddMom("qing", 1);
+                AddLog("诏释" + IARanks.Name(h) + "，其党德之。");
+            });
+        }
+
+        /// <summary>
+        /// 诏狱问罪：level 2 夺官 / 3 流放 / 4 处斩。
+        /// 同党寒心，异党称快；刑愈重则朝野愈畏，皇权愈固。
+        /// </summary>
+        internal static void OnPunished(Hero h, int level)
+        {
+            IA.Safe("Pol.OnPunished", () =>
+            {
+                if (h == null) return;
+                if (level < 0) level = 0;
+                if (level > 4) level = 4;
+                string f = FacOf(h);
+                if (IsValidFac(f)) { AddMom(f, -3 * level); AddAnger(f, 4 * level); }
+                // 其余各党见之，皆生戒惧
+                for (int i = 0; i < 4; i++)
+                {
+                    if (FacIds[i] == f) continue;
+                    AddAnger(FacIds[i], level);
+                }
+                AddLog("诏狱问" + IARanks.Name(h) + "罪，中外肃然。");
             });
         }
 
@@ -1090,7 +1292,7 @@ namespace ImperialAutocracy
                 AddAnger(fac, -15);
                 AddAuthority(1);
                 Hero l = Leader(fac);
-                if (l != null) IA.Safe("pol.praise.rel", () => ChangeRelationAction.ApplyPlayerRelation(l, 3, true, true));
+                if (l != null) IA.Safe("pol.praise.rel", () => IA.Rel(l, 3));
                 AddLog("颁内帑五百金褒奖" + FacName(fac) + "，以结其心。");
                 IA.Notify("赐" + FacName(fac) + "五百金，众心稍安。");
             });
@@ -1100,6 +1302,13 @@ namespace ImperialAutocracy
         {
             IA.Safe("Pol.Reprimand", () =>
             {
+                Hero p = P;
+                if (p == null) return;
+                int day = IATick.Today;
+                int last = IA.GetInt(p, "repri_" + fac + "_day", -999);
+                if (day - last < 7)
+                { IA.Notify("申饬诏书不宜频下（七日内已申饬过" + FacName(fac) + "）。"); return; }
+                IA.SetInt(p, "repri_" + fac + "_day", day);
                 AddMom(fac, -6);
                 AddAnger(fac, 10);
                 AddAuthority(2);
@@ -1144,7 +1353,9 @@ namespace ImperialAutocracy
                     Hero h = Hero.Find(id);
                     if (!IA.IsAliveAndActive(h)) continue;
                     if (FacOf(h) != fac) continue;
-                    IA.SetMeta(p, k, "");
+                    // 查罢要职必须走 VacatePost：它会清任命键并在其不再兼他职时清 office2，
+                    // 直接清任命键会让当事人继续被日结当作在任官（俸禄/考功残留）。
+                    VacatePost(p, k, h);
                     victim = IARanks.Name(h) + "（" + PostNameOf(k) + "）";
                     break;
                 }
@@ -1185,7 +1396,7 @@ namespace ImperialAutocracy
                 }
                 if (cand == null) { IA.Notify(FacName(fac) + "无可擢之人。"); return; }
 
-                IA.SetMeta(p, post, cand.StringId ?? "");
+                GrantCivilPost(p, post, cand);   // 写任命键，并入品级/标文官
                 AddMom(fac, 5);
                 AddAnger(fac, -8);
                 AddAuthority(1);
@@ -1219,7 +1430,7 @@ namespace ImperialAutocracy
                 }
                 if (cand == null) { IA.Notify("朝中无人可授。"); return; }
 
-                IA.SetMeta(p, post, cand.StringId ?? "");
+                GrantCivilPost(p, post, cand);   // 写任命键，并入品级/标文官
                 AddAuthority(2);
                 AddLog("御笔专授" + IARanks.Name(cand) + "为" + PostNameOf(post) + "，不问群臣。");
                 IA.Notify("御笔专授：" + IARanks.Name(cand) + "为" + PostNameOf(post) + "。");
@@ -1229,20 +1440,10 @@ namespace ImperialAutocracy
 
         private static void StripPosts(Hero h)
         {
-            IA.Safe("Pol.StripPosts", () =>
-            {
-                Hero p = P;
-                if (p == null || h == null) return;
-                string id = h.StringId ?? "";
-                if (id.Length == 0) return;
-                foreach (string k in PostKeys)
-                    if (IA.GetMeta(p, k) == id) IA.SetMeta(p, k, "");
-                if (IA.GetMeta(h, "office2") != null) IA.SetMeta(h, "office2", "");
-                foreach (Settlement st in IAInstitutionBehavior.Commanderies())
-                    if (IA.GetMeta(p, "jx_" + (st.StringId ?? "")) == id)
-                        IA.SetMeta(p, "jx_" + (st.StringId ?? ""), "");
-                IAPick.Invalidate();
-            });
+            // 廷议弹劾罢官：统一走官职剥离唯一真相源，避免旧版只清 PostKeys/office2/jx_
+            // 导致大学士/御史/三师九卿/节度/锦衣卫等键残留、继续领俸的脏状态。
+            ImperialCabinetBehavior.StripAllOfficials(h);
+            IAPick.Invalidate();
         }
 
         // ==================================================================
@@ -1370,8 +1571,16 @@ namespace ImperialAutocracy
 
                 if (a[0] == "post")
                 {
+                    string blocker;
+                    if (AppointBlocked(cand, out blocker))
+                    {
+                        AddAnger(FacOf(cand) ?? "di", -2);
+                        AddLog(blocker + "阻挠，" + IARanks.Name(cand) + "之荐留中。");
+                        IA.Notify(blocker + "阻挠：" + IARanks.Name(cand) + "之荐留中不发；可改御笔专授。");
+                        return;
+                    }
                     string old = IA.GetMeta(p, a[1]);
-                    IA.SetMeta(p, a[1], cand.StringId ?? "");
+                    GrantCivilPost(p, a[1], cand);   // 写任命键，并入品级/标文官，清旧任品级
                     if (!string.IsNullOrEmpty(old))
                     {
                         Hero oh = Hero.Find(old);
@@ -1423,7 +1632,7 @@ namespace ImperialAutocracy
                     Clan c = null;
                     try { c = Clan.FindFirst(x => x.StringId == a[3]); } catch { }
                     if (c != null && IA.IsAliveAndActive(c.Leader))
-                        IA.Safe("pol.rej.rel", () => ChangeRelationAction.ApplyPlayerRelation(c.Leader, -2, true, true));
+                        IA.Safe("pol.rej.rel", () => IA.Rel(c.Leader, -2));
                 }
                 IA.SetInt(p, "recn", 0);
                 for (int k = 0; k < 3; k++) IA.SetMeta(p, "rec_" + k, "");
@@ -1581,7 +1790,7 @@ namespace ImperialAutocracy
                     Hero h = Hero.Find(id);
                     if (!IA.IsAliveAndActive(h)) continue;
                     if (FacOf(h) != fac) continue;
-                    IA.SetMeta(p, k, "");
+                    VacatePost(p, k, h);
                     victim = IARanks.Name(h);
                     break;
                 }
@@ -1676,8 +1885,8 @@ namespace ImperialAutocracy
             {
                 if (i < 0 || i > 4) return "";
                 Hero l = Leader(FacIds[i]);
-                return FacNames[i] + " " + Influence(FacIds[i]) + "% ｜ 党首 " +
-                       PlainName(l) + " ｜ 怨望 " + Anger(FacIds[i]);
+                return FacNames[i] + " " + Influence(FacIds[i]) + "% · 首" +
+                       PlainName(l) + " · 怨" + Anger(FacIds[i]);
             }, "");
         }
 
@@ -1822,7 +2031,7 @@ namespace ImperialAutocracy
             }
 
             IAMenu.Text("ia_pol_ty", () => IAPolitics.HasProp()
-                ? "廷议：" + IAPolitics.PropTitle()
+                ? "廷议：" + IAPolitics.PropTitle() + IAPolitics.ProposalBalance()
                 : "廷议：无待议之事 · 可召对");
             s.AddGameMenuOption("ia_pol", "ia_pol_ty", " ",
                 IAMenu.Cond(() => true),
@@ -1848,7 +2057,7 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_pol", "ia_pol_grant", "御笔专授封地 · 不问群臣",
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("pol.grant", () => { IAPolitics.SetGrantBack("ia_pol"); IAPick.SetPage("polgrant", 0); IAMenu.Open("ia_pol_grant"); }), false, 10, false, null);
-            s.AddGameMenuOption("ia_pol", "ia_pol_leave", "返回上一步",
+            s.AddGameMenuOption("ia_pol", "ia_pol_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("pol.leave", () => IAMenu.Open(IAPolitics.BackMenu())), false, 99, false, null);
 
             // ---------------- 党派详情 ----------------
@@ -2020,7 +2229,7 @@ namespace ImperialAutocracy
                     int total = IAPolitics.GrantPool().Count;
                     IAPick.SetPage("polgrant", IAPick.ClampPage(IAPick.GetPage("polgrant"), total) + 1);
                 }), false, 10, false, null);
-            s.AddGameMenuOption("ia_pol_grant", "ia_pg_leave", "返回上一步",
+            s.AddGameMenuOption("ia_pol_grant", "ia_pg_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("pg.leave", () => IAMenu.Open(IAPolitics.GrantBack())), false, 99, false, null);
         }
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
@@ -27,7 +27,8 @@ namespace ImperialAutocracy
         private static readonly string[] DynastyNames = { "大夏", "大玄", "大燕", "大楚" };
 
         // 文官品级：0 丞相 / 1 尚书 / 2 郡守 / 3 县令；武官：0 大将军 / 1 都督 / 2 校尉
-        private static readonly int[] CivilSalary = { 200, 120, 60, 25 };
+        // 品级 4 = 加官档（三师 / 九卿 / 内阁首辅），其俸由 IASanGong 单独发，避免双重支给。
+        private static readonly int[] CivilSalary = { 200, 120, 60, 25, 0 };
         private static readonly int[] MilitarySalary = { 180, 100, 50 };
 
         public override void RegisterEvents()
@@ -110,12 +111,14 @@ namespace ImperialAutocracy
                     }), false, 2 + i, false, null);
             }
 
-            // 移都
-            s.AddGameMenuOption("ia_dynasty", "ia_dyn_capital", "移都于此（须此地为朕所有）",
+            // 定都 / 迁都：只要当前据点属于本家即可，不要求已建国，
+            // 国都失守后也据此一键重新定都。
+            s.AddGameMenuOption("ia_dynasty", "ia_dyn_capital", "定都 · 迁都于此",
                 IAMenu.Cond(() =>
                 {
                     Hero p = IA.Player;
-                    return p != null && IsEmpire(p) && Settlement.CurrentSettlement != null &&
+                    return p != null && Settlement.CurrentSettlement != null &&
+                           Settlement.CurrentSettlement.IsFortification &&
                            Settlement.CurrentSettlement.OwnerClan == p.Clan;
                 }),
                 IAMenu.Act("Dyn.capital", () =>
@@ -147,7 +150,7 @@ namespace ImperialAutocracy
                 IAMenu.Cond(() => IA.Player != null),
                 IAMenu.Act("Dyn.annals", () => IAMenu.Open("ia_annals")), false, 16, false, null);
             s.AddGameMenuOption("ia_dynasty", "ia_dyn_leave", "退朝",
-                IAMenu.Cond(() => true), IAMenu.Act("Dyn.leave", () => GameMenu.ExitToLast()), true, 99, false, null);
+                IAMenu.Cond(() => true), IAMenu.Act("Dyn.leave", () => IAMenu.SettlementBack()), true, 99, false, null);
 
             // 开国定鼎
             s.AddGameMenu("ia_founding", "建国称帝 —— 定国号，即皇帝位",
@@ -165,7 +168,7 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_founding", "ia_found_hint", "（需先据有一座城镇或城堡，在此定都）",
                 IAMenu.Cond(() => { Hero p = IA.Player; return p != null && !HasCapitalFor(p); }),
                 IAMenu.Act("Found.hint", () => { }), false, 20, false, null);
-            s.AddGameMenuOption("ia_founding", "ia_found_leave", "返回上一步",
+            s.AddGameMenuOption("ia_founding", "ia_found_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("Found.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             // 朝会奏折
@@ -196,7 +199,7 @@ namespace ImperialAutocracy
                     IA.SetMeta(IA.Player, "memos", "");
                     IA.Notify("诸奏留中不发。");
                 }), false, 30, false, null);
-            s.AddGameMenuOption("ia_congress", "ia_cg_leave", "返回上一步",
+            s.AddGameMenuOption("ia_congress", "ia_cg_leave", "返回",
                 a => true, a => IA.Safe("Cg.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             // 储君与皇嗣
@@ -224,7 +227,7 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => idx < HeirCandidates().Count),
                     IAMenu.Act("Heir.set:" + i, () => AppointHeir(idx)), false, 1 + i, false, null);
             }
-            s.AddGameMenuOption("ia_heir", "ia_heir_edu", "延太傅教导储君（500 金）",
+            s.AddGameMenuOption("ia_heir", "ia_heir_edu", "教导储君（500 金）",
                 IAMenu.Cond(() => HeirOf(IA.Player) != null && IA.Player != null && IA.Player.Gold >= 500),
                 IAMenu.Act("Heir.edu", () => EducateHeir()), false, 20, false, null);
             s.AddGameMenuOption("ia_heir", "ia_heir_abdicate", "禅位：传大位于储君",
@@ -234,17 +237,17 @@ namespace ImperialAutocracy
                     return heir != null && heir.Age >= 16;
                 }),
                 IAMenu.Act("Heir.abdicate", () => Abdicate(false)), false, 21, false, null);
-            s.AddGameMenuOption("ia_heir", "ia_heir_leave", "返回上一步",
+            s.AddGameMenuOption("ia_heir", "ia_heir_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("Heir.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             // 科举与招贤
             s.AddGameMenu("ia_exam", "开科取士 · 招贤纳士",
                 a => IAMenu.RefreshMenu("ia_exam"),
                 (GameMenu.MenuOverlayType)0, (GameMenu.MenuFlags)0, null);
-            s.AddGameMenuOption("ia_exam", "ia_ex_wen", "开科取士：擢文臣入仕（1500 金）",
+            s.AddGameMenuOption("ia_exam", "ia_ex_wen", "开科取士（1500 金）",
                 IAMenu.Cond(() => IA.Player != null && IA.Player.Gold >= 1500),
                 IAMenu.Act("Ex.wen", () => CreateExamHero(true)), false, 0, false, null);
-            s.AddGameMenuOption("ia_exam", "ia_ex_wu", "武举取士：擢武将入营（1000 金）",
+            s.AddGameMenuOption("ia_exam", "ia_ex_wu", "武举取士（1000 金）",
                 IAMenu.Cond(() => IA.Player != null && IA.Player.Gold >= 1000),
                 IAMenu.Act("Ex.wu", () => CreateExamHero(false)), false, 1, false, null);
             for (int i = 0; i < 4; i++)
@@ -261,7 +264,7 @@ namespace ImperialAutocracy
                     IAMenu.Cond(() => idx < Wanderers().Count && IA.Player != null && IA.Player.Gold >= 500),
                     IAMenu.Act("Ex.rec:" + i, () => RecruitWanderer(idx)), false, 2 + i, false, null);
             }
-            s.AddGameMenuOption("ia_exam", "ia_ex_leave", "返回上一步",
+            s.AddGameMenuOption("ia_exam", "ia_ex_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("Ex.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             // 内政财税
@@ -311,14 +314,14 @@ namespace ImperialAutocracy
                         (Wallet() >= 1500 || (IA.Player != null && IA.Player.Gold >= 1500))),
                     IAMenu.Act("Fin.relief:" + i, () => Relieve(idx)), false, 4 + i, false, null);
             }
-            s.AddGameMenuOption("ia_finance", "ia_fin_recruit", "征募兵马（1000 金，得 20 兵）",
+            s.AddGameMenuOption("ia_finance", "ia_fin_recruit", "征募兵马（1000 金）",
                 IAMenu.Cond(() =>
                 {
                     Hero p = IA.Player;
                     return p != null && p.Gold >= 1000 && p.PartyBelongedTo != null && p.Clan != null && p.Clan.BasicTroop != null;
                 }),
                 IAMenu.Act("Fin.recruit", () => RecruitTroops()), false, 10, false, null);
-            s.AddGameMenuOption("ia_finance", "ia_fin_leave", "返回上一步",
+            s.AddGameMenuOption("ia_finance", "ia_fin_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("Fin.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             // 官制品级
@@ -403,7 +406,7 @@ namespace ImperialAutocracy
                         int page = IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count);
                         return page * IAPick.PageSize + idx < list.Count;
                     }),
-                    IAMenu.Act("Of.appoint:" + i, () =>
+                    IAMenu.ActPage("ia_official_pick", "Of.appoint:" + i, () =>
                     {
                         int rank; bool civil;
                         if (!ParsePostKey(PickPostKey(), out civil, out rank)) return;
@@ -420,7 +423,7 @@ namespace ImperialAutocracy
                 if (!ParsePostKey(PickPostKey(), out civil, out rank)) return "";
                 List<Hero> list = OfficialPickList(civil, rank);
                 int page = IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count);
-                return "上一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                return "上一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
             });
             s.AddGameMenuOption("ia_official_pick", "ia_ofp_prev", " ",
                 IAMenu.Cond(() =>
@@ -444,7 +447,7 @@ namespace ImperialAutocracy
                 if (!ParsePostKey(PickPostKey(), out civil, out rank)) return "";
                 List<Hero> list = OfficialPickList(civil, rank);
                 int page = IAPick.ClampPage(IAPick.GetPage("postpick"), list.Count);
-                return "下一页（" + (page + 1) + "/" + IAPick.PageCount(list.Count) + "）";
+                return "下一页 · 第 " + (page + 1) + "/" + IAPick.PageCount(list.Count) + " 页";
             });
             s.AddGameMenuOption("ia_official_pick", "ia_ofp_next", " ",
                 IAMenu.Cond(() =>
@@ -484,7 +487,7 @@ namespace ImperialAutocracy
             IAMenu.Text("ia_of_list", () => OfficialListLine());
             s.AddGameMenuOption("ia_official", "ia_of_list", " ",
                 IAMenu.Cond(() => OfficialListLine() != ""), IAMenu.Act("Of.list", () => { }), false, 7, false, null);
-            s.AddGameMenuOption("ia_official", "ia_of_stratagem", "军师献计：锦囊妙计（500 金，下一战军功 +100）",
+            s.AddGameMenuOption("ia_official", "ia_of_stratagem", "军师献计（500 金）",
                 IAMenu.Cond(() => IA.Player != null && IA.Player.Gold >= 500 && IA.GetMeta(IA.Player, "stratagem") != "1"),
                 IAMenu.Act("Of.stratagem", () =>
                 {
@@ -501,7 +504,7 @@ namespace ImperialAutocracy
                     return enemy != null && enemy.LeaderHero != null;
                 }),
                 IAMenu.Act("Of.duel", () => Duel()), false, 9, false, null);
-            s.AddGameMenuOption("ia_official", "ia_of_leave", "返回上一步",
+            s.AddGameMenuOption("ia_official", "ia_of_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("Of.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             // 太史馆
@@ -527,7 +530,7 @@ namespace ImperialAutocracy
             s.AddGameMenuOption("ia_annals", "ia_an_hint", " ",
                 IAMenu.Cond(() => Annals().Count == 0),
                 IAMenu.Act("An.noop", () => { }), false, 20, false, null);
-            s.AddGameMenuOption("ia_annals", "ia_an_leave", "返回上一步",
+            s.AddGameMenuOption("ia_annals", "ia_an_leave", "返回",
                 IAMenu.Cond(() => true), IAMenu.Act("An.back", () => IAMenu.Open("ia_dynasty")), false, 99, false, null);
 
             IA.Log("Dynasty menus registered: ia_dynasty / ia_founding / ia_congress / ia_heir / ia_exam / ia_finance / ia_official / ia_annals");
@@ -581,17 +584,51 @@ namespace ImperialAutocracy
         private static bool TaxCut() { return IA.GetMeta(IA.Player, "taxcut") == "1"; }
         private static void SetTaxCut(bool v) { IA.SetMeta(IA.Player, "taxcut", v ? "1" : "0"); }
 
+        // ------------------------------------------------------------------
+        // 对外只读视图（供帝国总览等处展示，不改变任何状态）
+        // ------------------------------------------------------------------
+
+        internal static int Treasury { get { return IA.Safe("Dyn.Treasury", () => Wallet(), 0); } }
+        internal static int PublicSupport { get { return IA.Safe("Dyn.Minxin", () => Minxin(), 50); } }
+        internal static int PendingMemos { get { return IA.Safe("Dyn.Memos.Count", () => Memos().Count, 0); } }
+        internal static int ActiveDisasters { get { return IA.Safe("Dyn.Disasters.Count", () => Disasters().Count, 0); } }
+
+        /// <summary>「天祐三年」；未建国或无年号时返回空串。</summary>
+        internal static string EraText()
+        {
+            return IA.Safe("Dyn.EraText", () =>
+            {
+                Hero p = IA.Player;
+                if (p == null) return "";
+                string era = IA.GetMeta(p, "era");
+                if (string.IsNullOrEmpty(era)) return "";
+                int year = CampaignTime.Now.GetYear;
+                int eraYear = IA.GetInt(p, "eraYear", year);
+                return era + (year - eraYear + 1) + "年";
+            }, "");
+        }
+
+        // 国库＝执政家族金库（p.Gold）。
+        //
+        // 旧版把国库接在 Kingdom.KingdomBudgetWallet 上，而六部进项、俸禄、赈灾、
+        // 缇骑月费等十余处检查又都用 p.Gold——两本账各记各的：账本上「国库余 2 万」，
+        // 玩家身上可能只有 300 金，于是「国库空虚」和「富得流油」同时成立。
+        // 统一到金库：进的钱能花、花的钱看得见，所有 p.Gold 检查自动正确。
         private static int Wallet()
         {
-            Kingdom k = IA.PlayerKingdom;
-            if (k != null) return Math.Max(0, k.KingdomBudgetWallet);
+            Hero p = IA.Player;
+            if (p != null) return Math.Max(0, p.Gold);
             return IA.GetInt(IA.Player, "wallet");
         }
 
         private static void SetWallet(int v)
         {
-            Kingdom k = IA.PlayerKingdom;
-            if (k != null) { try { k.KingdomBudgetWallet = v; } catch (Exception ex) { IA.LogException("SetWallet", ex); } }
+            Hero p = IA.Player;
+            if (p != null)
+            {
+                int delta = v - p.Gold;
+                if (delta != 0) { try { p.ChangeHeroGold(delta); } catch (Exception ex) { IA.LogException("SetWallet", ex); } }
+            }
             else IA.SetInt(IA.Player, "wallet", v);
         }
 
@@ -692,9 +729,23 @@ namespace ImperialAutocracy
             SaveMemos(list);
         }
 
-        private void ApproveMemo(int idx)
+        /// <summary>丞相（品级 0）是否在任。</summary>
+        private static bool ChengXiangInOffice()
         {
-            IA.Safe("Dyn.ApproveMemo", () =>
+            return IA.Safe("Dyn.ChengXiang", () =>
+            {
+                foreach (Hero o in Officials())
+                {
+                    int r;
+                    int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out r);
+                    if (r == 0) return true;
+                }
+                return false;
+            }, false);
+        }
+
+        private void ApproveMemo(int idx)
+        {            IA.Safe("Dyn.ApproveMemo", () =>
             {
                 List<Memo> list = Memos();
                 if (idx >= list.Count) return;
@@ -702,6 +753,8 @@ namespace ImperialAutocracy
                 list.RemoveAt(idx);
                 SaveMemos(list);
                 Hero p = IA.Player;
+                // 丞相在任理政：奏折准奏实效 ×1.5（丞相之实权）。
+                bool cheng = ChengXiangInOffice();
 
                 switch (m.Type)
                 {
@@ -723,25 +776,26 @@ namespace ImperialAutocracy
                         {
                             Hero h = !string.IsNullOrEmpty(m.HeroId) ? Hero.Find(m.HeroId) : null;
                             if (!IA.IsAliveAndActive(h)) return;
-                            h.AddInfluenceWithKingdom(20);
+                            h.AddInfluenceWithKingdom(cheng ? 30 : 20);
                             if (h.PartyBelongedTo != null)
                             {
-                                try { h.PartyBelongedTo.RecentEventsMorale += 3f; } catch { }
+                                try { h.PartyBelongedTo.RecentEventsMorale += cheng ? 4.5f : 3f; } catch { }
                             }
-                            IA.SetInt(h, "merit", IA.GetInt(h, "merit") + 20);
+                            IA.SetInt(h, "merit", IA.GetInt(h, "merit") + (cheng ? 30 : 20));
                             IA.Notify("准奏：敕许" + NameOf(h) + "出战，赐钱犒军。");
                         }
                         break;
 
-                    case "impeach": // 弹劾：罢官抄没
+                    case "impeach": // 弹劾：罢官抄没，另立诏狱案
                         {
                             Hero h = !string.IsNullOrEmpty(m.HeroId) ? Hero.Find(m.HeroId) : null;
                             if (h == null) return;
-                            IA.SetMeta(h, "office2", "");
-                            IA.SetMeta(h, "corrupt", "0");
+                            ImperialCabinetBehavior.StripAllPosts(h);   // 连三省六部/侍郎/大学士挂名一并剥夺
+                            IA.SetFlag(h, "corrupt", false);
+                            IAJail.OpenCase(h, "贪墨");
                             SetWallet(Wallet() + 300);
                             AddAnnal(p, NameOf(h) + "坐贪墨免官。");
-                            IA.Notify("准奏：" + NameOf(h) + "罢官，抄没赃银三百两。");
+                            IA.Notify("准奏：" + NameOf(h) + "罢官，抄没赃银三百两，移交诏狱。");
                         }
                         break;
 
@@ -749,10 +803,13 @@ namespace ImperialAutocracy
                         {
                             Settlement s = !string.IsNullOrEmpty(m.SetId) ? Settlement.Find(m.SetId) : null;
                             if (s == null || s.Town == null) return;
+                            // 防双赈：财政菜单 Relieve 赈过后灾情已销，此折不得再次扣款加成。
+                            if (Disasters().All(d => d.Id != m.SetId))
+                            { IA.Notify("该地灾情已赈，此折归档，不再发帑。"); return; }
                             if (Wallet() < 1500 && p.Gold < 1500) { IA.Notify("国库空虚，赈济暂缓。"); return; }
                             if (Wallet() >= 1500) SetWallet(Wallet() - 1500); else p.ChangeHeroGold(-1500);
                             try { s.Town.Loyalty += 10f; s.Town.Prosperity += 30f; } catch { }
-                            SetMinxin(Minxin() + 2);
+                            SetMinxin(Minxin() + (cheng ? 3 : 2));
                             RemoveDisaster(m.SetId);
                             AddAnnal(p, "诏赈" + s.Name + "。");
                             IA.Notify("准奏：发帑赈济" + s.Name + "，民心大安。");
@@ -823,11 +880,14 @@ namespace ImperialAutocracy
                     return;
                 }
                 p.ChangeHeroGold(-500);
-                heir.AddSkillXp(DefaultSkills.Leadership, 100f);
-                heir.AddSkillXp(DefaultSkills.Steward, 100f);
-                heir.AddSkillXp(DefaultSkills.Tactics, 80f);
-                heir.AddSkillXp(DefaultSkills.OneHanded, 60f);
-                IA.Notify("太傅入府授业，" + NameOf(heir) + "学业精进。");
+                // 三师之太傅在任 → 授业效果翻倍（帝师实权）
+                float eduMult = IASanGong.EducateMultiplier();
+                heir.AddSkillXp(DefaultSkills.Leadership, 100f * eduMult);
+                heir.AddSkillXp(DefaultSkills.Steward, 100f * eduMult);
+                heir.AddSkillXp(DefaultSkills.Tactics, 80f * eduMult);
+                heir.AddSkillXp(DefaultSkills.OneHanded, 60f * eduMult);
+                IA.Notify("太傅入府授业，" + NameOf(heir) + "学业精进" +
+                          (eduMult > 1f ? "（太傅亲授，进益倍增）。" : "。"));
             });
         }
 
@@ -849,20 +909,71 @@ namespace ImperialAutocracy
                     ChangePlayerCharacterAction.Apply(heir);
                 }
                 // 国祚转移
-                string era = IA.GetMeta(p, "era");
-                int eraYear = IA.GetInt(p, "eraYear");
-                int minxin = IA.GetInt(p, "minxin", 50);
-                bool empire = IA.HasFlag(p, "empire");
-                IA.SetMeta(heir, "era", era ?? "");
-                IA.SetInt(heir, "eraYear", eraYear);
-                IA.SetInt(heir, "minxin", minxin);
-                IA.SetFlag(heir, "empire", empire);
-                IA.SetMeta(heir, "heir", "");
-                IA.SetMeta(p, "heir", "");
+                TransferReign(p, heir);
                 AddAnnal(heir, (byDeath ? "先帝驾崩，" : "皇帝禅位，") + "储君践祚，改明年为新君元年。");
                 IA.Notify(byDeath ? "先帝驾崩！太子" + NameOf(heir) + "即皇帝位。"
                                   : "朕今禅位于" + NameOf(heir) + "。");
                 IA.Log("Succession: new player=" + NameOf(heir) + " byDeath=" + byDeath);
+            });
+        }
+
+        /// <summary>
+        /// 新君承统：把所有「以先帝为宿主、语义却属于王朝和朝廷」的状态过户给新君。
+        ///
+        /// 旧版只搬了年号/在位年/民心/帝位四项，于是先帝一崩，国都、史册、奏折、灾情、
+        /// 敕令、税制、三省六部与九卿的全部任官、朝局派系、国库账本统统留在死者身上——
+        /// 新君登基当天就是个没有百官、没有奏折、没有史册的空朝廷。
+        /// 这里按「王朝级」白名单整批过户；个人属性（爵位、军功、军勋、军职、任所、
+        /// 点兵选择）不搬，新君凭自己的功业重新攒。
+        /// </summary>
+        private static void TransferReign(Hero from, Hero to)
+        {
+            IA.Safe("Dyn.TransferReign", () =>
+            {
+                if (from == null || to == null || from == to) return;
+                string[] exact =
+                {
+                    "era", "eraYear", "empire", "minxin", "capital", "annals", "memos", "disasters",
+                    "decree", "decree_day", "taxcut", "ledger", "cabnotes", "millog", "milpool",
+                    "jyunpaid", "jysao_day", "welcomed", "heirmode", "milpost", "milfief_page",
+                    "pol_type", "pol_a", "pol_b", "pol_fac", "pol_day", "pollog", "pol_last",
+                    "polback", "grantback", "recn", "rec_last", "mobmode", "notifymode",
+                    "cases",   // 诏狱未审案卷随新君承统，否则先帝驾崩后案件凭空消失
+                    "bd_hist", "qianfu_note",   // 度支七日流水与欠俸标记同属王朝账目
+                };
+                var meta = IA.ReadMeta(from);
+                int moved = 0;
+                foreach (var kv in meta)
+                {
+                    string k = kv.Key ?? "";
+                    if (k.Length == 0) continue;
+                    bool take = Array.IndexOf(exact, k) >= 0 ||
+                                k.StartsWith("post_", StringComparison.Ordinal) ||
+                                k.StartsWith("bu_", StringComparison.Ordinal) ||
+                                k.StartsWith("buz_", StringComparison.Ordinal) ||
+                                k.StartsWith("office_", StringComparison.Ordinal) ||
+                                k.StartsWith("fac_", StringComparison.Ordinal) ||
+                                k.StartsWith("instpost", StringComparison.Ordinal) ||
+                                k.StartsWith("keju_", StringComparison.Ordinal) ||
+                                k.StartsWith("rec_", StringComparison.Ordinal) ||
+                                k.StartsWith("xunfu_", StringComparison.Ordinal) ||   // 巡抚任命（按行省）
+                                k.StartsWith("jx_", StringComparison.Ordinal) ||           // 太守任命
+                                k.StartsWith("bw_", StringComparison.Ordinal) ||           // 工部工程计数（盐铁/田亩/马政）
+                                k.StartsWith("bwp_", StringComparison.Ordinal) ||          // 工部在办工程（含目标城）
+                                k.StartsWith("pol_", StringComparison.Ordinal) ||          // 派系权重（原已在 exact 里，保险再覆盖）
+                                k.StartsWith("dis_", StringComparison.Ordinal) ||          // 灾害/赈灾
+                                k.StartsWith("wel_", StringComparison.Ordinal) ||          // 迎接/招安
+                                k.StartsWith("pollog", StringComparison.Ordinal);          // 派系变更日志
+                    if (!take) continue;
+                    IA.SetMeta(to, k, kv.Value ?? "");
+                    moved++;
+                }
+                // 案卷持有者已变，铨选在案缓存必须重建，否则新君朝堂仍按先帝案卷否决授官。
+                IAJail.InvalidateCaseCache();
+                // 新君不该继承先帝的「储君」标记，也不该带着先帝的奏折选择页
+                IA.SetMeta(to, "heir", "");
+                IA.SetMeta(from, "heir", "");
+                IA.Log("TransferReign: moved " + moved + " keys " + NameOf(from) + " -> " + NameOf(to));
             });
         }
 
@@ -923,8 +1034,9 @@ namespace ImperialAutocracy
                 }
 
                 string full = IA.RandomChineseName();
-                try { hero.SetName(new TextObject(full), new TextObject(full.Substring(0, 1))); } catch { }
-                try { hero.Clan = p.Clan; } catch { }
+                IAHeroNames.Stamp(hero, full);   // 命名 + 名册同步 + cn 标志
+                // 科举出身者是帝党门客，只登伙伴名册，不入玩家宗族（下方 AddCompanionAction）。
+                // 旧版此处 MoveClan 会把伙伴编进家族谱系，违背「伙伴不入宗」。
                 if (civil)
                 {
                     hero.SetSkillValue(DefaultSkills.Steward, 80);
@@ -944,8 +1056,20 @@ namespace ImperialAutocracy
                 }
                 try { AddCompanionAction.Apply(p.Clan, hero); } catch (Exception ex) { IA.LogException("AddCompanion", ex); }
 
-                IA.Notify(civil ? "科举放榜：" + full + "高中入仕，拜于陛下阶前。"
-                                : "武举放榜：" + full + "武艺超群，入营听用。");
+                // 科举统一产出：文举授「进士」出身，进入朝廷制度·进士授官闭环（品级/俸禄/考课）；
+                // 武举直接除授队将（军职）并记军功 30，走军职叙升阶梯。
+                if (civil)
+                {
+                    IA.SetFlag(hero, "jinshi", true);
+                }
+                else
+                {
+                    IA.SetInt(hero, "merit", IA.GetInt(hero, "merit") + 30);
+                    IAJunZhi.Appoint(hero, 1);   // 队将（军功 50 >= 20 门槛）
+                }
+
+                IA.Notify(civil ? "科举放榜：" + full + "高中进士，可授实职（朝廷制度·进士授官）。"
+                                : "武举放榜：" + full + "武艺超群，除授队将，入营听用。");
                 AddAnnal(p, (civil ? "开科取士，擢" : "武举取士，擢") + full + "。");
                 IA.Log("Exam hero created: " + full + " civil=" + civil);
             });
@@ -1047,7 +1171,29 @@ namespace ImperialAutocracy
                 Kingdom k = p.Clan.Kingdom;
                 bool ruler = IsRuler();
 
-                // ---- 税赋：国库入账 ----
+                // 国都失守自愈：首都一旦不再属于本家（被攻陷/焚毁），清空国都键，
+                // 让「定都 · 迁都于此」重新可用，不致卡死无法再定都。
+                if (IsEmpire(p))
+                {
+                    string cid = IA.GetMeta(p, "capital");
+                    Settlement cs = string.IsNullOrEmpty(cid) ? null : Settlement.Find(cid);
+                    if (string.IsNullOrEmpty(cid) || cs == null || cs.OwnerClan != p.Clan)
+                    {
+                        IA.SetMeta(p, "capital", "");
+                        if (!string.IsNullOrEmpty(cid))
+                        {
+                            IA.Notify("国都失守，请择一城重新定都。");
+                            AddAnnal(p, "国都失守，迁鼎别城。");
+                        }
+                    }
+                }
+
+                // 员额自愈：清洗历史遗留的超额任职（静默，裁汰不通知）。
+                NormalizeOfficials(false);
+
+                // ---- 税赋：国库入账（民心修正：<30 税入八折且灾荒频发；>80 税入加两成）----
+                int mx = Minxin();
+                float mxMult = mx < 30 ? 0.8f : (mx > 80 ? 1.2f : 1f);
                 if (ruler && k != null)
                 {
                     int tax = 0;
@@ -1056,8 +1202,13 @@ namespace ImperialAutocracy
                         IA.Safe("Dyn.Tax.Settlement", () =>
                         {
                             if (s == null || s.Town == null) return;
-                            int t = Math.Max(10, (int)(s.Town.Prosperity * (TaxCut() ? 0.08f : 0.15f)));
+                            int t = Math.Max(10, (int)(s.Town.Prosperity * (TaxCut() ? 0.08f : 0.15f) * mxMult));
                             tax += t;
+                            if (TaxCut())
+                            {
+                                // 减税惠及城镇：忠诚每日回升（旧版减税只改税入数字）。
+                                try { s.Town.Loyalty = Math.Min(100f, s.Town.Loyalty + 0.5f); } catch { }
+                            }
                             if (s.OwnerClan == p.Clan)
                             {
                                 int personal = Math.Max(5, (int)(s.Town.Prosperity * 0.1f));
@@ -1069,8 +1220,16 @@ namespace ImperialAutocracy
                     if (TaxCut()) SetMinxin(Minxin() + 1);
                 }
 
-                // ---- 灾荒 ----
-                if (ruler && k != null && MBRandom.RandomFloat < 0.10f)
+                // ---- 储君监国：储君成年则代摄朝政，每日为国库增 80 金 ----
+                IA.Safe("Dyn.HeirRegent", () =>
+                {
+                    Hero heir = HeirOf(p);
+                    // 太傅在任 → 监国实效 100 金/日（否则 80）
+                    if (heir != null && heir.Age >= 16f) SetWallet(Wallet() + IASanGong.RegentBonus());
+                });
+
+                // ---- 灾荒（民心低靡时灾荒概率加倍：0.10 → 0.20）----
+                if (ruler && k != null && MBRandom.RandomFloat < (mx < 30 ? 0.20f : 0.10f))
                 {
                     var towns = k.Settlements.Where(s0 => s0 != null && s0.Town != null).ToList();
                     if (towns.Count > 0)
@@ -1106,14 +1265,21 @@ namespace ImperialAutocracy
                         int rank;
                         int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out rank);
                         bool civil = IA.GetMeta(o, "offcivil") == "1";
-                        int pay = civil ? (rank >= 0 && rank < CivilSalary.Length ? CivilSalary[rank] : 0)
-                                        : (rank >= 0 && rank < MilitarySalary.Length ? MilitarySalary[rank] : 0);
+                        // 内阁 PaySalaries 已发的岗位（首辅/御史/六部/大学士/三师九卿）此处跳过，
+                        // 否则同一官员一天领两份俸（内阁一份 + 按 office2 再一份），且度支账目对不上。
+                        bool cabinetPaid = ImperialCabinetBehavior.IsCabinetSalaried(o);
+                        int pay = cabinetPaid ? 0
+                                        : civil ? (rank >= 0 && rank < CivilSalary.Length ? CivilSalary[rank] : 0)
+                                                : (rank >= 0 && rank < MilitarySalary.Length ? MilitarySalary[rank] : 0);
                         if (pay > 0)
                         {
-                            if (Wallet() >= pay) SetWallet(Wallet() - pay);
-                            else o.ChangeHeroGold(pay);
+                            // 俸禄由国库实发到官；国库不足则欠俸一日（旧版此处凭空造钱）。
+                            if (Wallet() >= pay) { SetWallet(Wallet() - pay); o.ChangeHeroGold(pay); IABudget.Add("salary", pay); }
+                            else if (IATick.Throttle("dyn.qianfu", 6f)) { IA.SetMeta(p, "qianfu_note", "1"); IA.Notify("国库空虚，百官欠俸一日。"); }
                         }
-                        int gov = IA.GetInt(o, "gov") + 1 + MBRandom.RandomInt(civil ? 3 : 2);
+                        // 政绩日增原为 +1~3，二十来天就能攒够一次普升，太轻。
+                        // 改为约四日一星：一年（300 日）至多七十余点，升一阶要耕耘一年。
+                        int gov = IA.GetInt(o, "gov") + (MBRandom.RandomInt(4) == 0 ? 1 : 0);
                         IA.SetInt(o, "gov", gov);
                         if (gov > 30 && rank >= 0 && MBRandom.RandomFloat < 0.04f && !IA.HasFlag(o, "corrupt"))
                         {
@@ -1178,30 +1344,38 @@ namespace ImperialAutocracy
                 Kingdom k = IA.PlayerKingdom;
                 if (p == null || k == null) return;
                 int hour = (int)CampaignTime.Now.ElapsedHoursUntilNow;
-                foreach (Settlement s in k.Settlements)
+                if (IA.GetInt(p, "beacon_hour") == hour) return;   // 本小时已举烽
+
+                // 一小时一警，一警总括：不再逐敌将建 beacon_<id> 键（元数据只增不减的老毛病）。
+                var found = new List<string>();
+                foreach (MobileParty party in MobileParty.All)
                 {
-                    IA.Safe("Dyn.Beacon", () =>
+                    if (party == null || !party.IsActive || party.LeaderHero == null) continue;
+                    Hero leader = party.LeaderHero;
+                    if (leader.Clan == null || leader.Clan.Kingdom == null) continue;
+                    if (!k.IsAtWarWith(leader.Clan.Kingdom)) continue;
+                    Settlement near = null;
+                    float bestD = 25f;
+                    foreach (Settlement s in k.Settlements)
                     {
-                        if (s == null) return;
-                        foreach (MobileParty party in MobileParty.All)
-                        {
-                            if (party == null || !party.IsActive || party.LeaderHero == null) continue;
-                            Hero leader = party.LeaderHero;
-                            if (leader.Clan == null || leader.Clan.Kingdom == null) continue;
-                            if (!k.IsAtWarWith(leader.Clan.Kingdom)) continue;
-                            if (party.Position.Distance(s.Position) > 25f) continue;
-                            string key = "beacon_" + SafeId(leader.StringId);
-                            if (IA.GetInt(p, key) == hour) continue;
-                            IA.SetInt(p, key, hour);
-                            IA.Notify("烽火狼烟：敌将" + NameOf(leader) + "兵临" + s.Name + "城下！");
-                            AddMemo(new Memo
-                            {
-                                Type = "intel", HeroId = leader.StringId ?? "", SetId = s.StringId ?? "",
-                                Title = "边关急报：敌将" + NameOf(leader) + "犯境，兵锋直指" + s.Name + "。"
-                            });
-                        }
+                        if (s == null) continue;
+                        float d = party.Position.Distance(s.Position);
+                        if (d < bestD) { bestD = d; near = s; }
+                    }
+                    if (near == null) continue;
+                    found.Add("敌将" + NameOf(leader) + "兵临" + near.Name + "城下");
+                    AddMemo(new Memo
+                    {
+                        Type = "intel", HeroId = leader.StringId ?? "", SetId = near.StringId ?? "",
+                        Title = "边关急报：敌将" + NameOf(leader) + "犯境，兵锋直指" + near.Name + "。"
                     });
                 }
+                if (found.Count == 0) return;
+                IA.SetInt(p, "beacon_hour", hour);
+                string msg = "烽火狼烟：" + found[0];
+                for (int i = 1; i < found.Count && i < 3; i++) msg += "；" + found[i];
+                if (found.Count > 3) msg += " 等 " + found.Count + " 处告急";
+                IA.Notify(msg + "。");
             });
         }
 
@@ -1225,13 +1399,27 @@ namespace ImperialAutocracy
             return IA.Safe("Dyn.OfficialList", () =>
             {
                 var parts = new List<string>();
-                foreach (Hero o in Officials())
+                var offs = Officials();
+                // 按官职高低排序：丞相/大将军 → 尚书/都督 → 郡守/校尉 → 县令 → 加官。
+                // 同阶文先武后，再按姓名，避免名册乱序。
+                offs.Sort((a, b) =>
+                {
+                    int ra = OfficeSortRank(a), rb = OfficeSortRank(b);
+                    if (ra != rb) return ra.CompareTo(rb);
+                    bool ca = IA.GetMeta(a, "offcivil") == "1";
+                    bool cb = IA.GetMeta(b, "offcivil") == "1";
+                    if (ca != cb) return ca ? -1 : 1;
+                    return string.Compare(NameOf(a), NameOf(b), StringComparison.Ordinal);
+                });
+                int chancellor = 0;
+                foreach (Hero o in offs)
                 {
                     int rank;
                     int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out rank);
                     bool civil = IA.GetMeta(o, "offcivil") == "1";
-                    string[] names = civil ? new[] { "丞相", "尚书", "郡守", "县令" } : new[] { "大将军", "都督", "校尉" };
+                    string[] names = civil ? new[] { "丞相", "尚书", "郡守", "县令", "加官" } : new[] { "大将军", "都督", "校尉" };
                     string title = rank >= 0 && rank < names.Length ? names[rank] : "官员";
+                    if (civil && rank == 0) title = chancellor++ == 0 ? "左丞相" : "右丞相";
                     if (IA.HasFlag(o, "corrupt")) title += "（贪墨待劾）";
                     parts.Add(title + "：" + NameOf(o));
                 }
@@ -1239,12 +1427,131 @@ namespace ImperialAutocracy
             }, "");
         }
 
+        /// <summary>官阶序号：越小越高；无 office2 的排在最后。</summary>
+        private static int OfficeSortRank(Hero h)
+        {
+            int r;
+            return int.TryParse(IA.GetMeta(h, "office2") ?? "", out r) ? r : 99;
+        }
+
         private static string PostLabel(bool civil, int rank)
         {
-            string[] c = { "丞相", "尚书", "郡守" };
-            string[] m = { "大将军", "都督" };
+            string[] c = { "丞相", "尚书", "郡守", "县令", "加官" };
+            string[] m = { "大将军", "都督", "校尉" };
             if (civil) return rank >= 0 && rank < c.Length ? c[rank] : "文官";
             return rank >= 0 && rank < m.Length ? m[rank] : "武官";
+        }
+
+        // ------------------------------------------------------------------
+        // 员额制：丞相 1 / 尚书 2 / 郡守 4 / 县令 8；大将军 1 / 都督 4 / 校尉 8。
+        // 超额即不正规（出现八个丞相），任命与普升一律受员额约束，每日自愈清洗。
+        // ------------------------------------------------------------------
+
+        private static int PostCapacity(bool civil, int rank)
+        {
+            // 丞相只设左右二员；加官档 12 员（三师 3 + 九卿 9 + 首辅 1 之内）。
+            if (civil) { int[] c = { 2, 2, 4, 8, 12 }; return rank >= 0 && rank < c.Length ? c[rank] : 0; }
+            int[] m = { 1, 4, 8 };
+            return rank >= 0 && rank < m.Length ? m[rank] : 0;
+        }
+
+        /// <summary>某品级还剩几个员额（供考成普升等外部系统判额）。</summary>
+        internal static int FreeSlots(bool civil, int rank)
+        {
+            int cap = PostCapacity(civil, rank);
+            return cap <= 0 ? 0 : Math.Max(0, cap - CountAt(civil, rank));
+        }
+
+        private static int CountAt(bool civil, int rank)
+        {
+            int n = 0;
+            foreach (Hero o in Officials())
+            {
+                if (!IA.IsAliveAndActive(o)) continue;
+                int r; int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out r);
+                if (r != rank) continue;
+                if ((IA.GetMeta(o, "offcivil") == "1") != civil) continue;
+                n++;
+            }
+            return n;
+        }
+
+        private static void ClearOffice(Hero o, string reason)
+        {
+            IA.SetMeta(o, "office2", "");
+            IA.SetMeta(o, "offcivil", "");
+            if (reason != null) IA.Notify(reason);
+        }
+
+        /// <summary>
+        /// 有「具体官职」的人：三省、六部（尚书/侍郎）、大学士、节度使、三师九卿等
+        /// 由各自体系按自身员额管理，品级只是给他们的待遇标号，不能拿来当员额依据。
+        ///
+        /// 旧版 NormalizeOfficials 只按 office2 分批，而 ApplyPostGrade 把三省六部
+        /// 统统写成品级 1（员额 2），于是每天日结都会把当天拜的官裁掉大半，
+        /// 隔天又由 AutoAssignOffices 补回去——玩家看到的就是「官位天天换人」。
+        /// 这里把这些人列出来，员额自愈一律跳过。
+        /// </summary>
+        private static HashSet<string> NamedPostHolders()
+        {
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            Hero p = IA.Player;
+            if (p == null) return set;
+            var meta = IA.ReadMeta(p);
+            foreach (var kv in meta)
+            {
+                string k = kv.Key;
+                if (string.IsNullOrEmpty(k)) continue;
+                bool named = k.StartsWith("post_", StringComparison.Ordinal) ||
+                             k.StartsWith("bu_", StringComparison.Ordinal) ||
+                             k.StartsWith("buz_", StringComparison.Ordinal);
+                if (!named) continue;
+                if (!string.IsNullOrEmpty(kv.Value)) set.Add(kv.Value);
+            }
+            return set;
+        }
+
+        /// <summary>员额自愈：品级超额（历史遗留的多人同职）时，政绩最低者被裁汰为白身。</summary>
+        private static void NormalizeOfficials(bool notify)
+        {
+            IA.Safe("Dyn.NormalizeOfficials", () =>
+            {
+                // 有具体官职者由三省/六部/内阁/节度使自己管员额，此处不裁。
+                HashSet<string> named = NamedPostHolders();
+                bool[] civils = { true, false };
+                foreach (bool civil in civils)
+                {
+                    int maxRank = civil ? 5 : 3;
+                    for (int rank = 0; rank < maxRank; rank++)
+                    {
+                        var holders = new List<Hero>();
+                        foreach (Hero o in Officials())
+                        {
+                            if (!IA.IsAliveAndActive(o)) continue;
+                            if (named.Contains(o.StringId ?? "")) continue;
+                            int r; int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out r);
+                            if (r != rank) continue;
+                            if ((IA.GetMeta(o, "offcivil") == "1") != civil) continue;
+                            holders.Add(o);
+                        }
+                        int cap = PostCapacity(civil, rank);
+                        if (cap <= 0)
+                        {
+                            foreach (Hero o in holders) ClearOffice(o, null);   // 品级非法：全部清退
+                            continue;
+                        }
+                        if (holders.Count <= cap) continue;
+                        // 政绩高者留任，低者裁汰。
+                        holders.Sort((a, b) => IA.GetInt(b, "gov").CompareTo(IA.GetInt(a, "gov")));
+                        for (int i = cap; i < holders.Count; i++)
+                        {
+                            Hero cut = holders[i];
+                            ClearOffice(cut, notify ? "员额裁汰：" + PostLabel(civil, rank) + "员额已满，" + NameOf(cut) + "罢为白身。" : null);
+                            IA.Log("NormalizeOfficials: removed " + NameOf(cut) + " from " + PostLabel(civil, rank) + " (over cap " + cap + ")");
+                        }
+                    }
+                }
+            });
         }
 
         private static string PickPostKey()
@@ -1401,15 +1708,29 @@ namespace ImperialAutocracy
                 if (p == null || h == null) return;
                 if (!IA.IsAliveAndActive(h)) { IA.Notify("此人已不在人世。"); return; }
 
-                // 同一职位只留一人
+                // 员额制：目标品级满员时，罢免其中政绩最低者，能者上位。
+                int cap = PostCapacity(civil, rank);
+                var rivals = new List<Hero>();
                 foreach (Hero o in Officials())
                 {
                     if (o == h) continue;
                     int r; int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out r);
                     if (r != rank) continue;
                     if ((IA.GetMeta(o, "offcivil") == "1") != civil) continue;
-                    IA.SetMeta(o, "office2", "");
-                    IA.SetMeta(o, "offcivil", "");
+                    rivals.Add(o);
+                }
+                while (rivals.Count >= Math.Max(1, cap))
+                {
+                    Hero worst = null; int worstGov = int.MaxValue;
+                    foreach (Hero o in rivals)
+                    {
+                        int g = IA.GetInt(o, "gov");
+                        if (g < worstGov) { worstGov = g; worst = o; }
+                    }
+                    if (worst == null) break;
+                    rivals.Remove(worst);
+                    ClearOffice(worst, "员额已满：" + PostLabel(civil, rank) + "只设 " + Math.Max(1, cap) +
+                               " 员，" + NameOf(worst) + "（政绩 " + worstGov + "）罢为白身，让贤于" + NameOf(h) + "。");
                 }
 
                 IA.SetMeta(h, "office2", rank.ToString());
@@ -1471,23 +1792,43 @@ namespace ImperialAutocracy
         {
             IA.Safe("Dyn.PromoteOfficials", () =>
             {
+                // 先清洗历史遗留的超额任职（多个丞相等）。
+                NormalizeOfficials(true);
+
                 bool any = false;
+                // 政绩达标者，按「目标品级有空额」逐个晋升；同一目标员额由政绩高者先得。
+                var up = new List<Hero>();
                 foreach (Hero o in Officials())
                 {
                     if (IA.HasFlag(o, "corrupt")) continue;
                     int rank;
                     int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out rank);
-                    bool civil = IA.GetMeta(o, "offcivil") == "1";
-                    int maxRank = civil ? 0 : 0;
-                    if (rank > maxRank && IA.GetInt(o, "gov") >= 25)
-                    {
-                        IA.SetMeta(o, "office2", (rank - 1).ToString());
-                        string[] names = civil ? new[] { "丞相", "尚书", "郡守", "县令" } : new[] { "大将军", "都督", "校尉" };
-                        IA.Notify("擢升" + NameOf(o) + "为" + names[rank - 1] + "。");
-                        any = true;
-                    }
+                    if (rank <= 0) continue;                      // 已居顶品
+                    if (IA.GetInt(o, "gov") < 25) continue;       // 政绩不足
+                    up.Add(o);
                 }
-                if (!any) IA.Notify("诸臣政绩尚浅，暂无可擢者。");
+                // 品级高者先议（尚书→丞相优先于县令→郡守），同品政绩高者先。
+                up.Sort((a, b) =>
+                {
+                    int ra, rb;
+                    int.TryParse(IA.GetMeta(a, "office2") ?? "-1", out ra);
+                    int.TryParse(IA.GetMeta(b, "office2") ?? "-1", out rb);
+                    int d = ra - rb;
+                    if (d != 0) return d;
+                    return IA.GetInt(b, "gov").CompareTo(IA.GetInt(a, "gov"));
+                });
+                foreach (Hero o in up)
+                {
+                    int rank;
+                    int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out rank);
+                    bool civil = IA.GetMeta(o, "offcivil") == "1";
+                    int target = rank - 1;
+                    if (CountAt(civil, target) >= Math.Max(1, PostCapacity(civil, target))) continue;
+                    IA.SetMeta(o, "office2", target.ToString());
+                    IA.Notify("擢升" + NameOf(o) + "为" + PostLabel(civil, target) + "（政绩 " + IA.GetInt(o, "gov") + "）。");
+                    any = true;
+                }
+                if (!any) IA.Notify("诸臣政绩尚浅，或员额已满，暂无可擢者。");
             });
         }
 
@@ -1637,6 +1978,12 @@ namespace ImperialAutocracy
                 string raw = IA.GetMeta(IA.Player, "annals") ?? "";
                 return raw.Split('^').Where(x => !string.IsNullOrEmpty(x)).ToList();
             }, new List<string>());
+        }
+
+        /// <summary>供其它系统（诏狱、外交等）写一条本朝大事记。</summary>
+        internal static void Annal(string text)
+        {
+            IA.Safe("Dyn.Annal", () => AddAnnal(IA.Player, text));
         }
 
         private static void AddAnnal(Hero p, string text)
