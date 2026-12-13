@@ -1231,10 +1231,64 @@ namespace ImperialAutocracy
         /// 恩科取士（考成法简派守令、缺人补授时调用）：造一个真进士，归本族。
         /// 造出来的人和科举取中的一样要走马上任，不是凭空多一行文字。
         /// </summary>
+        /// <summary>全局造人总闸：所有自动取士（恩科/贡士/国子监考校/枢密补授）都经此入口，
+        /// 在这里统一封顶，杜绝任一调用点忘了自查就把伙伴名册涨到数千。
+        /// 判据用「mod 造英雄总数」而非 jinshi flag——旧档里大量造人并未打 jinshi 标记，
+        /// 只数 jinshi 会让闸形同虚设。只拦「新增」，绝不删任何已有角色。</summary>
+        private const int ScholarHardCap = 900;
+
+        /// <summary>数所有 id 以 ia_/CharacterObject_ 开头的活英雄——这正是所有造人路径的
+        /// 统称（CreateBasicHero 传入的 stringId 都带这些前缀，引擎改写也保留前缀）。</summary>
+        private static int CountModHeroes()
+        {
+            int n = 0;
+            foreach (Hero h in Hero.AllAliveHeroes)
+            {
+                if (h == null) continue;
+                string id = h.StringId;
+                if (string.IsNullOrEmpty(id)) continue;
+                if (id.StartsWith("ia_", StringComparison.Ordinal) ||
+                    id.StartsWith("CharacterObject_", StringComparison.Ordinal)) n++;
+            }
+            return n;
+        }
+
+        private static int _capLoggedAt = -1;
+
+        /// <summary>宗室/造人总闸（2026-12-13 裁决）：mod 造活英雄(ia_/CharacterObject_ 前缀)
+        /// 达到硬顶后，一切新增生育/赐嗣路径统一停闸。存档膨胀根因是宗室指数繁衍
+        /// （saveauto1→3 三天 +278 人），封顶只拦新增，绝不删已有角色。</summary>
+        internal const int ModHeroHardCap = 4050;
+
+        /// <summary>达到硬顶返回 true，并把拦截记进日志（每 100 人次记一行，防刷屏）。</summary>
+        internal static bool ModHeroesCapped(string scene)
+        {
+            int n = CountModHeroes();
+            if (n < ModHeroHardCap) return false;
+            if (_capLoggedAt < 0 || n - _capLoggedAt >= 100)
+            {
+                _capLoggedAt = n;
+                IA.Log("offspring capped (" + scene + "): mod heroes=" + n +
+                       " >= " + ModHeroHardCap + " (存档瘦身裁决：只拦新增不删人)");
+            }
+            return true;
+        }
+
         internal static Hero MakeScholar(string rankTag)
         {
             return IA.Safe("Inst.MakeScholar", () =>
             {
+                int modHeroes = CountModHeroes();
+                if (modHeroes >= ScholarHardCap)
+                {
+                    // 每 100 次拦截记一行，便于观察又不刷屏。
+                    if (_capLoggedAt < 0 || modHeroes - _capLoggedAt >= 100)
+                    {
+                        _capLoggedAt = modHeroes;
+                        IA.Log("MakeScholar capped: mod heroes=" + modHeroes + " >= " + ScholarHardCap + " (no hero removed)");
+                    }
+                    return null;
+                }
                 Hero h = CreateScholar(2, 9);
                 if (h == null) return null;
                 IA.SetMeta(h, "keju_rank", string.IsNullOrEmpty(rankTag) ? "恩科进士" : rankTag);
@@ -1264,6 +1318,7 @@ namespace ImperialAutocracy
                 // 进士/辅臣是门客，不是家人亲戚：只登伙伴名册，不入玩家宗族。
                 // 旧版既 MoveClan 又 AddCompanion，导致「伙伴混在家族里」。
                 try { AddCompanionAction.Apply(p.Clan, hero); } catch { }
+                IAClan.MarkChenzi(hero);   // 2026-12-13：官员是臣子，不是酒馆伙伴
                 try { hero.SetNewOccupation(Occupation.Lord); } catch { }
 
                 int caixue = 55 + MBRandom.RandomInt(40) + stage * 8;

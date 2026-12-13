@@ -28,6 +28,9 @@ namespace ImperialAutocracy
         private static bool _applied;
         private static bool _busy;
         private static readonly Dictionary<string, GameEntity> Made = new Dictionary<string, GameEntity>();
+        // 实体缓存必须跟随场景：读档/新战役会重建地图场景，旧实体随之销毁，
+        // 复用已销毁实体（引擎侧指针悬空）是访问违例级卡退。场景一变即整库作废。
+        private static Scene _scene;
 
         internal static void Apply()
         {
@@ -58,6 +61,11 @@ namespace ImperialAutocracy
             try
             {
                 if (_busy || name == null || !IsNewId(name)) return true;
+                if (!ReferenceEquals(__instance, _scene))
+                {
+                    Made.Clear();
+                    _scene = __instance;
+                }
                 GameEntity cached;
                 if (Made.TryGetValue(name, out cached) && cached != null)
                 {
@@ -138,7 +146,9 @@ namespace ImperialAutocracy
             try { prefabName = src.GetPrefabName(); } catch { }
             if (!string.IsNullOrEmpty(prefabName))
             {
-                try { e = GameEntity.Instantiate(scene, prefabName, frame, false); }
+                // createPhysics 必须给 true：false 会造出没有碰撞体的实体——
+                // 地图上点不中（无法选为目标 → 永远进不了城），实测 476 旗与隐形城都由此而来。
+                try { e = GameEntity.Instantiate(scene, prefabName, frame, true); }
                 catch (Exception ex) { IA.Log("MapVisual: instantiate EX " + prefabName + ": " + ex.Message); }
             }
             if (e == null)

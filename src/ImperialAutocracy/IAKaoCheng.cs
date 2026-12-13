@@ -357,6 +357,7 @@ namespace ImperialAutocracy
         /// </summary>
         internal static void EnsureFiefs()
         {
+            var _sw = System.Diagnostics.Stopwatch.StartNew();   // 工单D：拨任所耗时
             IA.Safe("KC.EnsureFiefs", () =>
             {
                 Hero p = IA.Player;
@@ -416,6 +417,7 @@ namespace ImperialAutocracy
                     changed++;
                 }
                 if (changed > 0) { IA.Log("KC.EnsureFiefs: adjusted " + changed + " assignments"); InvalidateSubjects(); }
+                if (_sw.ElapsedMilliseconds > 200) IA.Log("KC.EnsureFiefs: cost=" + _sw.ElapsedMilliseconds + "ms");   // 工单D
             });
         }
 

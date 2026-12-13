@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Xml;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
@@ -32,6 +33,8 @@ namespace ImperialAutocracy
         }
 
         private static Dictionary<string, NewSettlementInfo> _info;
+        // Settlement.GatePosition 只有私有 setter（引擎在反序列化里赋值），补门点时用反射写。
+        private static System.Reflection.FieldInfo _gatePos;
 
         private static readonly FieldInfo BoundField =
             typeof(Village).GetField("_bound", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -52,8 +55,12 @@ namespace ImperialAutocracy
 
         internal static void Fix()
         {
+            // 四裔王国（大食/天竺/罗斯/东瀛）先建：新据点的归属按地域划给它们的家族，
+            // 不再默认挂在阿塞莱/斯特吉亚的原生家族名下（2026-12-05 用户定案）。
+            IAForeignKingdoms.Ensure();
             LoadInfo();
             FixClanCultures();
+            try { _gatePos = typeof(Settlement).GetField("<GatePosition>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); } catch { _gatePos = null; }
             int owners = 0, builds = 0, villages = 0, rebind = 0;
             int seedGarrison = 0, seedMilitia = 0, seedNotable = 0, seedWorkshop = 0;
             foreach (Settlement s in Settlement.All)
@@ -67,6 +74,20 @@ namespace ImperialAutocracy
 
                 if (s.Town != null)
                 {
+                    // 四裔地域：归属换到对应新王国的家族；其余走旧的「占位族重绑」逻辑。
+                    Clan foreign = IAForeignKingdoms.OwnerClanFor(id);
+                    if (foreign != null)
+                    {
+                        if (s.Town.OwnerClan != foreign)
+                        {
+                            // 直赋而非 ChangeOwnerOfSettlementAction：占位族无族长会引爆引擎
+                            // FactionDiscontinuationCampaignBehavior.OnSettlementOwnerChanged（见 IAForeignKingdoms 注释）。
+                            s.Town.OwnerClan = foreign;
+                            IA.Log("WorldExpansion: " + id + " -> " + foreign.StringId);
+                        }
+                    }
+                    else
+                    {
                     // 模块 XML 里 owner="Faction.clan_x" 绑出来的是「同名占位族」：
                     // StringId 一样，但 Name 为空、Kingdom 为空，且不是 Clan.All 里的实例。
                     // 结果就是悬停提示显示「家族 ERROR」，族产/兵源/民兵计算也读不到文化。
@@ -94,6 +115,7 @@ namespace ImperialAutocracy
                         s.Town.OwnerClan = real;
                         rebind++;
                     }
+                    }
                     if (s.Town.Buildings.Count == 0 && info != null)
                     {
                         foreach (KeyValuePair<string, int> b in info.Buildings)
@@ -113,6 +135,23 @@ namespace ImperialAutocracy
                             s.Town.FoodStocks = Math.Max(300f, s.Town.Prosperity * 0.25f);
                     }
                     catch { }
+
+                    // 城门点兜底：直达存档注入的据点 GatePosition 可能为 (0,0)——
+                    // 玩家点击据点后部队会朝城门走，城门在原点意味着永远"到不了"→ 进不了城。
+                    // 城门缺失时用据点自身位置（偏东 0.3 以避免与城体重叠）。
+                    try
+                    {
+                        bool gateBad = s.GatePosition.X == 0f && s.GatePosition.Y == 0f;
+                        bool portBad = s.PortPosition.X == 0f && s.PortPosition.Y == 0f;
+                        if (gateBad || portBad)
+                        {
+                            CampaignVec2 gate = new CampaignVec2(new TaleWorlds.Library.Vec2(s.Position.X + 0.3f, s.Position.Y), true);
+                            if (gateBad && _gatePos != null) _gatePos.SetValue(s, gate);   // 反射字段缺失时跳过，勿让 NRE 连带跳过港位修复
+                            if (portBad) s.SetPortPosition(gate);
+                            IA.Log("WorldExpansion: gate/port repaired for " + id);
+                        }
+                    }
+                    catch (Exception ex) { IA.Log("WorldExpansion.gate " + id + ": " + ex.Message); }
                 }
 
                 if (s.Village != null)

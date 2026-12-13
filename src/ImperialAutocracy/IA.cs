@@ -390,10 +390,17 @@ namespace ImperialAutocracy
             // 统一在入口截断到 24000 字节（中文约 8000 字），宁可丢尾部日志也不炸档。
             if (value.Length > 6000 && Encoding.UTF8.GetByteCount(value) > 24000)
             {
-                // 先按比例估算，再逐字符收敛，避免上百次整串 Substring。
-                int cut = Math.Max(1, (int)(value.Length * (24000.0 / Encoding.UTF8.GetByteCount(value))) - 2);
-                while (cut < value.Length && Encoding.UTF8.GetByteCount(value.Substring(0, cut + 1)) <= 24000) cut++;
-                while (cut > 1 && Encoding.UTF8.GetByteCount(value.Substring(0, cut)) > 24000) cut--;
+                // 纯二分收敛：每步 GetByteCount 全量扫描，log2(n) 次，最坏十几次。
+                int lo = 1, hi = value.Length, cut = 1;
+                while (lo <= hi)
+                {
+                    int mid = (lo + hi) / 2;
+                    if (Encoding.UTF8.GetByteCount(value.Substring(0, mid)) <= 24000) { cut = mid; lo = mid + 1; }
+                    else hi = mid - 1;
+                }
+                // 避免截在代理对中间产生半个字符。
+                while (cut > 1 && char.IsHighSurrogate(value[cut - 1]) && cut < value.Length && char.IsLowSurrogate(value[cut]))
+                    cut--;
                 value = value.Substring(0, cut);
             }
             // 空值等于「没有这个键」：旧版把 "" 原样存进档，实测 office2 一项就积了

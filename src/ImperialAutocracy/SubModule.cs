@@ -29,6 +29,17 @@ namespace ImperialAutocracy
             try { IAExpandLoad.Apply(); } catch (Exception ex) { IA.Log("ctor expand load: " + ex.Message); }
             // 地图据点模型注入：新据点没有同名场景实体，需用同文化模板实体顶替，否则读档必崩在 SettlementVisual.OnStartup。
             try { IAMapVisual.Apply(); } catch (Exception ex) { IA.Log("ctor map visual: " + ex.Message); }
+            // 崩溃临终记录器：任何未处理异常在进程退出前把完整堆栈写进 mod.log，
+            // 否则只有 LOCALAPPDATA dmp（无 cdb 无法解栈），排障全靠猜。
+            try
+            {
+                AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+                {
+                    IA.Log("FATAL UnhandledException (" + (e.IsTerminating ? "terminating" : "caught") + "): " +
+                           (e.ExceptionObject?.ToString() ?? "null"));
+                };
+            }
+            catch { }
         }
 
         public override void OnSubModuleActivated()
@@ -59,6 +70,16 @@ namespace ImperialAutocracy
             _initializedFor = null;
         }
 
+        // 主菜单自动载入存档（flag 文件驱动，见 IAAutoload）。
+        // 基类成员是跨程序集的 protected internal，重写时只能写 protected。
+        protected override void OnApplicationTick(float dt)
+        {
+            try { IAAutoload.Tick(dt); } catch { }
+            // 2026-12-13 满屏米黄旗根治：每帧强制隐藏应隐队伍的 3D 军旗实体。
+            // Apply 延迟到 tick（SandBox.View 此刻必已载入）；Tick 内部再节流到每10帧。
+            try { IAFlagHider.Apply(); IAFlagHider.Tick(); } catch { }
+        }
+
         private void SetupBehaviors(Game game, object starterObject, string source)
         {
             try
@@ -72,9 +93,17 @@ namespace ImperialAutocracy
                 // 名板过滤从未挂上——名板满屏、快讯关不掉都源于此。
                 // 改在每次战役初始化时补挂，Apply 自身幂等，重复调用无副作用。
                 IAPatches.Apply();
+                // 据点日结护栏：补默认建筑与活族长，防 Town.CurrentBuilding / Owner 空引用卡退。
+                IASettlementGuard.Apply();
+                // 锻造订单日结护栏：mod 注入城镇未注册进 CraftingOrders 字典，
+                // 日结查 key 抛 KeyNotFoundException → FATAL 卡退（12-13 实测）。
+                IACraftingGuard.Apply();
                 IAWorldPatches.Apply();
                 // SandBox.dll 此刻必已载入；地图据点的场景实体模板要赶在 MapScreen 建视觉之前挂好。
                 IAMapVisual.Apply();
+                // 2026-12-13：家族界面三分（臣子从同伴栏剥离）；VM 晚载入时内部会遍历程序集，
+                // 首次打不开界面未载入也无妨——UI 层 postfix 只影响展示，不影响数据分流。
+                try { IAClanUIGate.Apply(); } catch (Exception ex) { IA.Log("ctor clan UI gate: " + ex.Message); }
 
                 // 读档/开档都要清空幂等闸门，否则旧档的「今天已结算」会挡住新档。
                 IATick.ResetAll();
@@ -94,6 +123,12 @@ namespace ImperialAutocracy
                 IAJail.InvalidateCaseCache();
                 // 外交候选国缓存按「游戏日」判定，两个档若同日读档会命中旧 Campaign 的 Kingdom 对象。
                 IAForeign.Invalidate();
+                // 四裔王国：FiefOwners 持有旧 Campaign 的 Clan 实例、_done 挡住新档建国，必须重置。
+                IAForeignKingdoms.Invalidate();
+                // 据点护栏日志去重集按档清空。
+                IASettlementGuard.Invalidate();
+                // 考成属员缓存持有旧 Campaign 的 Hero 引用，进档即清。
+                IAKaoCheng.InvalidateSubjects();
                 // 职官志名册是永久缓存（无时限），授官/罷官的显示数字不变，换档更会串档。
                 IAOfficials.Invalidate();
                 IADuty.Invalidate();
@@ -128,6 +163,11 @@ namespace ImperialAutocracy
                 IA.Log("IAOfficialsBehavior registered. (via " + source + ")");
                 starter.AddBehavior(new IAWorldExpansionBehavior());
                 IA.Log("IAWorldExpansionBehavior registered. (via " + source + ")");
+                // 帝党家臣部队恒隐：读档/建队/每小时三处落 IsVisible=false，
+                // 并由 IAPatches 的可见性模型补丁阻止引擎每帧重算置回。
+                starter.AddBehavior(new IAPartyVisibilityBehavior());
+                IA.Log("IAPartyVisibilityBehavior registered. (via " + source + ")");
+                IA.Safe("SubModule.EnforceHidden", () => IAPatches.EnforceHiddenParties("load"));
                 // 开发期地形采样：仅当模块根目录放有 probe.on 时导出，正式包不带该文件。
                 starter.AddBehavior(new IAWorldProbeBehavior());
                 IA.Log("IAWorldProbeBehavior registered. (via " + source + ")");

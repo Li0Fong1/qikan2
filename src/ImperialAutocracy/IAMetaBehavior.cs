@@ -349,6 +349,7 @@ namespace ImperialAutocracy
                 }
             }
 
+            var sw = System.Diagnostics.Stopwatch.StartNew();   // 工单D：还原耗时
             int added = 0, raised = 0;
             for (int i = start; i < lines.Length; i++)
             {
@@ -376,7 +377,8 @@ namespace ImperialAutocracy
                     raised++;
                 }
             }
-            IA.Log("meta restore: added=" + added + " raised=" + raised + " total=" + EntryCount);
+            IA.Log("meta restore: added=" + added + " raised=" + raised + " total=" + EntryCount
+                + " cost=" + sw.ElapsedMilliseconds + "ms");
         }
     }
 }

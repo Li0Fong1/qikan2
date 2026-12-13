@@ -125,6 +125,10 @@ namespace ImperialAutocracy
             if (h == null || p == null || p.Clan == null) return;
             try { if (h.CompanionOf != null) DetachFromPlayer(h); } catch { }
             MoveClan(h, p.Clan);
+            // 2026-12-13：成婚即姻亲，从臣子/伙伴身份升为家族，旗帜随之显示。
+            IA.SetFlag(h, MetaChenzi, false);
+            IA.SetFlag(h, MetaRecruited, false);
+            InvalidateClassify();
         }
 
         /// <summary>
@@ -219,6 +223,164 @@ namespace ImperialAutocracy
         {
             Hero p = IA.Player;
             return h != null && p != null && p.Clan != null && !IsCompanion(h) && h.Clan == p.Clan;
+        }
+
+        // ==================================================================
+        // 2026-12-13 成员三分：家族（血亲/姻亲）/ 伙伴（酒馆亲招）/ 臣子（其余全部）
+        // 用户规则：
+        //   · 家族 = 与玩家有血缘或姻亲关系的成员 —— 显示旗帜；
+        //   · 伙伴 = 玩家亲自去酒馆招募的人 —— 显示旗帜；
+        //   · 臣子 = 其余一切成员（含后续招的官员/进士/辅臣/门客）—— 隐藏旗帜；
+        //   三类都可挂帅出征（身份不影响领兵，只影响旗号显示与界面归类）。
+        // 元数据键：chenzi=1（臣子）；recruited=1（酒馆亲招的伙伴）。
+        // ==================================================================
+        internal const string MetaChenzi = "chenzi";
+        internal const string MetaRecruited = "recruited";
+
+        /// <summary>与玩家有血缘或姻亲关系（含玩家本人不计）。血亲向上追两代、向下追两代，
+        /// 配偶及配偶的血亲算姻亲。只按 Hero 关系链，不看族属，故过继/改族也算亲。</summary>
+        internal static bool IsKinOfPlayer(Hero h)
+        {
+            Hero p = IA.Player;
+            if (h == null || p == null || h == p) return false;
+            try
+            {
+                if (h.Spouse == p || p.Spouse == h) return true;
+                // 直系与旁系血亲：父母、子女、兄弟姐妹、祖父母、孙辈
+                if (h.Father == p || h.Mother == p) return true;
+                if (p.Father == h || p.Mother == h) return true;
+                foreach (Hero c in p.Children) if (c != null && (c == h || c.Father == h || c.Mother == h)) return true;
+                foreach (Hero c in h.Children) if (c != null && (c == p || c.Father == p || c.Mother == p)) return true;
+                Hero pf = p.Father, pm = p.Mother, hf = h.Father, hm = h.Mother;
+                if (pf != null && (pf == hf || pf == hm)) return true;
+                if (pm != null && (pm == hf || pm == hm)) return true;
+                // 姻亲：配偶的父母/兄弟姐妹
+                Hero sp = p.Spouse;
+                if (sp != null)
+                {
+                    if (sp.Father == h || sp.Mother == h) return true;
+                    foreach (Hero c in sp.Children) if (c != null && c != p && (c == h || c.Father == h || c.Mother == h)) return true;
+                }
+                Hero hs = h.Spouse;
+                if (hs != null && (hs.Father == p || hs.Mother == p)) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        /// <summary>成员身份三分判定。</summary>
+        internal enum MemberClass { Family, Partner, Minister, Outsider }
+
+        /// <summary>
+        /// 2026-12-13 用户决策「只留近亲」：家族旗号只保留引擎原生亲属
+        /// （父母/兄弟姐妹/配偶/自然生育子女，id 为 lord_*），mod 批量生成的
+        /// 子女/宗室（CharacterObject_*，ForceChild/后宫批量造人，家族 408 人的来源）
+        /// 一律按臣子处理——旗号隐藏，可挂帅、可任职、可入族籍不变。
+        /// </summary>
+        internal static bool IsNearKinOfPlayer(Hero h)
+        {
+            try
+            {
+                string id = h != null ? h.StringId : null;
+                if (string.IsNullOrEmpty(id) || id.StartsWith("CharacterObject_", StringComparison.Ordinal))
+                    return false;   // 批量生成的宗室不算近亲
+            }
+            catch { return false; }
+            return IsKinOfPlayer(h);
+        }
+        internal static MemberClass Classify(Hero h)
+        {
+            Hero p = IA.Player;
+            if (h == null || p == null || h == p) return MemberClass.Outsider;
+            if (IsKinOfPlayer(h)) return MemberClass.Family;
+            // 只看玩家名册内的人（家族成员或伙伴），其余外部领主不参与三分。
+            bool inClan = false;
+            try { inClan = h.Clan == p.Clan; } catch { }
+            bool companion = IsCompanion(h);
+            if (!inClan && !companion) return MemberClass.Outsider;
+            // 显式臣子标记优先（后续招的官员已打标）。
+            if (IA.HasFlag(h, MetaChenzi)) return MemberClass.Minister;
+            // 酒馆亲招的伙伴：显式标记；或对存量无标记者，按「非血亲的流浪者伙伴」兜底。
+            if (IA.HasFlag(h, MetaRecruited)) return MemberClass.Partner;
+            return MemberClass.Minister;
+        }
+
+        internal static bool IsChenzi(Hero h) { return Classify(h) == MemberClass.Minister; }
+
+        // ---------------- 工单E：Classify 结果缓存 ----------------
+        // 热路径（每30tick全表扫描、名板populate）每英雄要跑多次 Classify，
+        // 每次都遍历亲属链。身份只在打标/联姻/迁族时变，用「版本号+键校验」缓存：
+        // 任何打标/婚姻操作 bump 版本；族属或伙伴状态变化由键校验自动失效。
+        private sealed class ClsEntry { public long Ver; public string Key; public MemberClass Cls; }
+        private static long _clsVer;
+        private static readonly Dictionary<Hero, ClsEntry> _clsCache = new Dictionary<Hero, ClsEntry>();
+        /// <summary>身份标记/婚姻变动后调用，使全部缓存失效。</summary>
+        internal static void InvalidateClassify() { _clsVer++; _clsCache.Clear(); }
+        private static string ClsKey(Hero h)
+        {
+            string c = null; bool comp = false;
+            try { c = h.Clan != null ? h.Clan.StringId : null; } catch { }
+            try { comp = IsCompanion(h); } catch { }
+            return (c ?? "-") + "|" + (comp ? "1" : "0");
+        }
+        /// <summary>Classify 的缓存版，供每帧/高频路径使用（结果与 Classify 完全一致）。</summary>
+        internal static MemberClass ClassifyCached(Hero h)
+        {
+            if (h == null) return MemberClass.Outsider;
+            try
+            {
+                string ck = ClsKey(h);
+                if (_clsCache.TryGetValue(h, out var e) && e.Ver == _clsVer && e.Key == ck)
+                    return e.Cls;
+                MemberClass cls = Classify(h);
+                _clsCache[h] = new ClsEntry { Ver = _clsVer, Key = ck, Cls = cls };
+                return cls;
+            }
+            catch { return Classify(h); }
+        }
+
+        /// <summary>存量迁移：把玩家名册里非血亲、非酒馆亲招的成员一律打成臣子。
+        /// 幂等，每次读档/每日自愈都可跑。返回新划入臣子的人数。</summary>
+        internal static int MigrateToChenzi()
+        {
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return 0;
+            int n = 0;
+            var seen = new System.Collections.Generic.HashSet<Hero>();
+            try
+            {
+                foreach (Hero h in p.Clan.Heroes)
+                    if (h != null && h != p && seen.Add(h) && Classify(h) == MemberClass.Minister
+                        && !IA.HasFlag(h, MetaChenzi)) { IA.SetFlag(h, MetaChenzi, true); n++; }
+            }
+            catch { }
+            try
+            {
+                foreach (Hero h in p.Clan.Companions)
+                    if (h != null && h != p && seen.Add(h) && Classify(h) == MemberClass.Minister
+                        && !IA.HasFlag(h, MetaChenzi)) { IA.SetFlag(h, MetaChenzi, true); n++; }
+            }
+            catch { }
+            if (n > 0) { InvalidateClassify(); IA.Log("IAClan: migrated " + n + " members to chenzi (minister) class"); }
+            return n;
+        }
+
+        /// <summary>标记为酒馆亲自招募的伙伴（仅 RecruitWanderer 调用）。会清掉臣子标记。</summary>
+        internal static void MarkRecruitedPartner(Hero h)
+        {
+            if (h == null) return;
+            IA.SetFlag(h, MetaRecruited, true);
+            IA.SetFlag(h, MetaChenzi, false);
+            InvalidateClassify();
+        }
+
+        /// <summary>标记为臣子（官员/进士/辅臣/门客招募处调用）。</summary>
+        internal static void MarkChenzi(Hero h)
+        {
+            if (h == null) return;
+            IA.SetFlag(h, MetaChenzi, true);
+            IA.SetFlag(h, MetaRecruited, false);
+            InvalidateClassify();
         }
 
         /// <summary>
@@ -885,6 +1047,11 @@ namespace ImperialAutocracy
                 {
                     MobileParty main = MobileParty.MainParty;
                     if (main == null) return null;
+                    // 队伍总量闸：旧档已有近 2000 支部队（加载慢/满屏徽章的体量根源）。
+                    // 达到上限后不再新建家臣队——人照封、官照任，只是不额外配队，
+                    // 避免存档继续膨胀。已有队伍一律不动。
+                    const int PartyHardCap = 700;
+                    if (MobileParty.All.Count >= PartyHardCap) return null;
                     // 队伍 id 统一带 ia_cmd_ 前缀，军府才认得出这是朝廷命将之兵，能下军令。
                     party = LordPartyComponent.CreateLordParty(
                         "ia_cmd_" + SafeId(h), h, main.Position, 3f, fief, h);
@@ -903,6 +1070,23 @@ namespace ImperialAutocracy
                 // 已有队伍（旧档）也要带上 ia_cmd_ 语义：靠 cmdparty 元数据让军府纳管。
             }
             catch (Exception ex) { IA.LogException("IAClan.ActualClan", ex); }
+
+            // 2026-12-06：建队即隐。ia_cmd_ 队伍按 ShouldHide 恒隐，但全局隐藏
+            // 只在读档/每小时两个时点扫描——读档自愈刚建出的队伍要等下一个整点
+            // 才会消失，正是「一进游戏满屏徽章」的窗口期。创建当下直接落 false；
+            // IsVisible 的 setter 补丁会持续拦住引擎写回 true。
+            // 2026-12-13：家族（血亲/姻亲）与伙伴（酒馆亲招）旗号保留，建队不隐；
+            // 只有臣子/藩王家臣的队伍建队即隐。
+            try
+            {
+                MemberClass cls = Classify(h);
+                // 2026-12-13 用户决策「只留近亲」：批量宗室（Family 非近亲）建队即隐。
+                bool keepFlag = cls == MemberClass.Partner
+                    || (cls == MemberClass.Family && IsNearKinOfPlayer(h));
+                if (!keepFlag)
+                    party.IsVisible = false;
+            }
+            catch (Exception ex) { IA.LogException("IAClan.HideNewParty", ex); }
 
             // 家族可维持的部队数有上限（WarPartyLimit 很小），多出来的家族部队会在每日结算
             // 被引擎裁掉——表现为「封了藩王，读档后他的兵全没了」。标记为任务占用即可豁免。
@@ -963,8 +1147,21 @@ namespace ImperialAutocracy
                 int cap = target;
                 try
                 {
+                    // 2026-12-13 工单C：非领主（臣子/伙伴）的引擎 PartySizeLimit 很小（实测约15），
+                    // 把 target 钳到 15 导致"24军361人 均15人"的编制虚设。御令军（ia_cmd_）
+                    // 与臣子统带的队伍按朝廷编制给足，不再受引擎小上限钳制；
+                    // 家族/伙伴队伍保留原钳制（引擎会裁超额家族部队）。
+                    bool imperial = false;
+                    try
+                    {
+                        string pid = party.StringId;
+                        MemberClass lc = party.LeaderHero != null ? ClassifyCached(party.LeaderHero) : MemberClass.Outsider;
+                        imperial = (!string.IsNullOrEmpty(pid) && pid.StartsWith("ia_cmd_", StringComparison.Ordinal))
+                            || lc == MemberClass.Minister;
+                    }
+                    catch { }
                     int lim = party.Party.PartySizeLimit;
-                    if (lim > 0) cap = Math.Min(cap, lim);
+                    if (!imperial && lim > 0) cap = Math.Min(cap, lim);
                 }
                 catch { }
                 int have = party.MemberRoster.TotalManCount;
@@ -1140,6 +1337,7 @@ namespace ImperialAutocracy
         /// </summary>
         internal static void RepairAll()
         {
+            var _sw = System.Diagnostics.Stopwatch.StartNew();   // 工单D：读档修复总耗时
             if (_repairDone) return;
             Hero p = IA.Player;
             if (p == null || p.Clan == null) return;
@@ -1148,6 +1346,7 @@ namespace ImperialAutocracy
             int revived = ResurrectFamily(p);
             int rosterFixed = FixRoyalRoster(p);
             int companionFixed = HealCompanionCaches(p);
+            int chenziFixed = MigrateToChenzi();   // 2026-12-13：存量成员按血亲/伙伴/臣子三分
             int devsFixed = HealHeroDevelopers();
 
             int absorbed = 0;
@@ -1244,11 +1443,11 @@ namespace ImperialAutocracy
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.lords", ex); }
 
-            // 无队家人落位：在世成年、无队伍、不在牢、不作总督的族人，
-            // 一律配一支家族队伍落到地图上，杜绝「名存实亡」的失踪状态。
+            // 无队家人落位（2026-12-06 改为「扶正不建队」）：在世成年、无队伍、
+            // 不在牢、不作总督的族人，复活/扶正后居家留守，不再配队上地图。
             // 扫描面双保险：引擎的 AllAliveHeroes 漏掉「未生成/流亡」状态的族人，
             // 故再扫一遍 Clan.Heroes（族谱名单），两处并集才是完整的家人。
-            int placed = 0;
+            int settled = 0;
             try
             {
                 var scanned = new HashSet<Hero>();
@@ -1314,22 +1513,125 @@ namespace ImperialAutocracy
                     }
                     if (home == null) home = p.HomeSettlement;
 
-                    if (GiveVassalParty(h, p.Clan, home) != null)
-                    {
-                        placed++;
-                        IA.Log("IAClan: placed idle family lord " + CleanName(h) + " with a party at " + (home != null ? home.Name.ToString() : "?"));
-                    }
+                    // 2026-12-06 部队瘦身：闲置家人不再一律建队。
+                    // 旧政策给每个无队族人配一支 ia_cmd_ 队伍，而「族人战死→读档复活」
+                    // 的循环让每次读档都给复活的族人新配部队——威武军一处曾堆积 370 支，
+                    // 全图部队总数膨胀到 1967，地图徽章密密麻麻，读档/AI/寻路全面变慢。
+                    // 新政策：复活与扶正照旧（保证字段完整、状态活跃），但人无队居家
+                    // （引擎原生行为，族人留在据点，百科可见）；只有藩王（有封地，走上方
+                    // 藩地自愈路径）与有节军职者保有队伍。存量堆积由 DisbandIdleFamilyParties 收敛。
+                    settled++;
+                    _ = home;   // 保留居家归属计算供后续逻辑使用
                 }
             }
             catch (Exception ex) { IA.LogException("IAClan.RepairAll.place", ex); }
 
-            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || placed > 0 || rosterFixed > 0 || companionFixed > 0)
+            // 2026-12-06 部队瘦身：收敛旧政策留下的闲置家人部队存量，
+            // 把部队总数与地图徽章密度压回正常水平。
+            int disbanded = 0;
+            try { disbanded = DisbandIdleFamilyParties(); }
+            catch (Exception ex) { IA.LogException("IAClan.RepairAll.disband", ex); }
+
+            if (revived > 0 || absorbed > 0 || fixedClans > 0 || restored > 0 || lapsed > 0 || settled > 0 || disbanded > 0 || rosterFixed > 0 || companionFixed > 0 || chenziFixed > 0)
                 IA.Log("IAClan repair: " + revived + " family members resurrected, " +
                        absorbed + " old clans absorbed into family, " +
                        fixedClans + " clans normalized, " + restored + " feoff lords restored, " +
-                       lapsed + " lapsed, " + placed + " idle lords placed, " +
+                       lapsed + " lapsed, " + settled + " idle lords settled home, " +
+                       disbanded + " idle parties disbanded, " +
                        rosterFixed + " roster refs fixed, " +
-                       companionFixed + " companion bonds/caches healed.");
+                       companionFixed + " companion bonds/caches healed."
+                       + " cost=" + _sw.ElapsedMilliseconds + "ms");
+        }
+
+        /// <summary>
+        /// 部队瘦身（2026-12-06）：解散本家闲置成员的家族队伍。
+        /// 保留：御营（MainParty）、有藩镇封地者（藩王）、有节者（军职在身）、
+        /// 编入军团者（Army != null）。无藩无节、不隶军团的族人一律解散队伍归家——
+        /// 引擎对无队领主的原生处置就是留在据点，百科照样可见，不损失任何功能，
+        /// 却能把地图部队数、徽章密度与全局 AI 负载一并压下来。返回解散数量。
+        /// </summary>
+        internal static int DisbandIdleFamilyParties()
+        {
+            Hero p = IA.Player;
+            if (p == null || p.Clan == null) return 0;
+            int n = 0;
+            try
+            {
+                var targets = new List<MobileParty>();
+                try
+                {
+                    foreach (Hero h in p.Clan.Heroes)
+                    {
+                        try
+                        {
+                            if (h == null || h == p || !h.IsAlive) continue;
+                            MobileParty mp = h.PartyBelongedTo;
+                            if (mp == null || mp == MobileParty.MainParty) continue;
+                            try { if (!mp.IsActive) continue; } catch { }
+                            try { if (mp.Army != null) continue; } catch { }        // 军团成员不动
+                            // 12-04 实机 NRE：DestroyPartyAction → MapEvent.RemoveInvolvedParty
+                            // → FieldBattleEventComponent.OnRemoveInvolvedParty 解引用 null。
+                            // 正在参战（或坐在遇袭/围城事件里）的队伍绝不能解散，
+                            // 连 MapEventSide 一并跳过，避免半移除状态残留。
+                            try { if (mp.MapEvent != null) continue; } catch { }
+                            if (FeoffOf(h) != null) continue;                        // 藩王保队
+                            if (IAMil.Jie(h) > 0) continue;                          // 有节军职保队
+                            targets.Add(mp);
+                        }
+                        catch { }
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IAClan.Disband.scan", ex); }
+
+                // 2026-12-13 工单C：旧逻辑只扫 p.Clan.Heroes，而存档里 277 支 ia_cmd_
+                // 御令部队的领队多为 CharacterObject_* 臣子（或已死成员），从不在扫描范围
+                // → 每次读档 "0 idle parties disbanded"。补扫全表：领队已死、或无藩无节
+                // 无军团的 ia_cmd_ 队伍一并解散（与族人同标准：藩王/有节/军团/御营保留）。
+                try
+                {
+                    foreach (MobileParty mp in MobileParty.All)
+                    {
+                        try
+                        {
+                            if (mp == null || mp == MobileParty.MainParty || !mp.IsActive) continue;
+                            string pid = mp.StringId;
+                            if (string.IsNullOrEmpty(pid) || !pid.StartsWith("ia_cmd_", StringComparison.Ordinal)) continue;
+                            if (targets.Contains(mp)) continue;
+                            if (mp.MapEvent != null) continue;
+                            if (mp.Army != null) continue;
+                            Hero lead = mp.LeaderHero;
+                            if (lead == null || !lead.IsAlive) { targets.Add(mp); continue; }
+                            if (FeoffOf(lead) != null) continue;      // 藩王保队
+                            if (IAMil.Jie(lead) > 0) continue;        // 有节军职保队
+                            try { if (IAMil.TaskOf(lead) > 0) continue; } catch { }  // 有军府任务保队
+                            MemberClass lc = ClassifyCached(lead);
+                            // 2026-12-13 只留近亲：批量宗室（Family 非近亲）的闲置队伍照解散。
+                            bool keep = lc == MemberClass.Partner
+                                || (lc == MemberClass.Family && IsNearKinOfPlayer(lead));
+                            if (keep) continue;
+                            targets.Add(mp);
+                        }
+                        catch { }
+                    }
+                }
+                catch (Exception ex) { IA.LogException("IAClan.Disband.scanCmd", ex); }
+
+                foreach (MobileParty mp in targets)
+                {
+                    try
+                    {
+                        Hero lead = null;
+                        try { lead = mp.LeaderHero; } catch { }
+                        if (lead != null) IA.SetMeta(lead, "cmdparty", "");
+                        DestroyPartyAction.Apply(mp.Party, mp);
+                        n++;
+                    }
+                    catch (Exception ex) { IA.LogException("IAClan.Disband.one", ex); }
+                }
+            }
+            catch (Exception ex) { IA.LogException("IAClan.DisbandIdleFamilyParties", ex); }
+            if (n > 0) IA.Log("IAClan: disbanded " + n + " idle family parties (troop slimming).");
+            return n;
         }
 
         /// <summary>

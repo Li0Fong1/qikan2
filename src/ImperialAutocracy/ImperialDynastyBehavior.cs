@@ -1055,6 +1055,7 @@ namespace ImperialAutocracy
                     IA.SetInt(hero, "merit", 20);
                 }
                 try { AddCompanionAction.Apply(p.Clan, hero); } catch (Exception ex) { IA.LogException("AddCompanion", ex); }
+                IAClan.MarkChenzi(hero);   // 2026-12-13：科举出身者是臣子，不是酒馆伙伴
 
                 // 科举统一产出：文举授「进士」出身，进入朝廷制度·进士授官闭环（品级/俸禄/考课）；
                 // 武举直接除授队将（军职）并记军功 30，走军职叙升阶梯。
@@ -1086,6 +1087,7 @@ namespace ImperialAutocracy
                 Hero h = list[idx];
                 p.ChangeHeroGold(-500);
                 try { AddCompanionAction.Apply(p.Clan, h); } catch (Exception ex) { IA.LogException("AddCompanionWanderer", ex); }
+                IAClan.MarkRecruitedPartner(h);   // 2026-12-13：酒馆亲自招募 → 伙伴，显示旗帜
                 IA.Notify("招贤令下：" + NameOf(h) + "来投，愿效犬马之劳。");
                 AddAnnal(p, "招贤纳士，" + NameOf(h) + "来投。");
             });
@@ -1529,6 +1531,18 @@ namespace ImperialAutocracy
                         {
                             if (!IA.IsAliveAndActive(o)) continue;
                             if (named.Contains(o.StringId ?? "")) continue;
+                            // 2026-12-13 工单G：地方任所（郡守/县令/郡丞/县丞等，kcf/dep 持有者）
+                            // 与封疆大吏（节度使/巡抚 xunfu、节镇 jd、锦衣卫 jy）由各自体系管员额——
+                            // 3 个节度使都写 office2=1 落"尚书"档 cap2，曾被天天裁、天天复授。
+                            try
+                            {
+                                if (!string.IsNullOrEmpty(IA.GetMeta(o, "kcf"))) continue;
+                                if (!string.IsNullOrEmpty(IA.GetMeta(o, "dep"))) continue;
+                                if (!string.IsNullOrEmpty(IA.GetMeta(o, "xunfu"))) continue;
+                                if (!string.IsNullOrEmpty(IA.GetMeta(o, "jd"))) continue;
+                                if (!string.IsNullOrEmpty(IA.GetMeta(o, "jy"))) continue;
+                            }
+                            catch { }
                             int r; int.TryParse(IA.GetMeta(o, "office2") ?? "-1", out r);
                             if (r != rank) continue;
                             if ((IA.GetMeta(o, "offcivil") == "1") != civil) continue;

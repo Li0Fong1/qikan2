@@ -17,8 +17,9 @@ namespace ImperialAutocracy
     /// </summary>
     public class IAClanTierModel : DefaultClanTierModel
     {
-        /// <summary>玩家家族同伴上限（原版为 家族等级 + 3 + 特长加成，通常 5~10）。</summary>
-        public const int PlayerCompanionLimit = 108;
+        /// <summary>玩家家族同伴上限。2026-12-13 用户决策：放宽到 800，使规则真实生效
+        /// （原 108 远低于批量科举措拔/臣子招募的存量 727，形同虚设）。</summary>
+        public const int PlayerCompanionLimit = 800;
 
         public override int GetCompanionLimit(Clan clan)
         {

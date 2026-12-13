@@ -987,6 +987,7 @@ namespace ImperialAutocracy
                 IAHeroNames.Stamp(hero, full);   // 命名 + 名册同步 + cn 标志
                 // 行伍擢升者为帝党门客：只入伙伴名册，不编入家族；其部队照常领，但不在大地图张扬。
                 try { AddCompanionAction.Apply(p.Clan, hero); } catch { }
+                IAClan.MarkChenzi(hero);   // 2026-12-13：行伍擢升者是臣子，不是酒馆伙伴
                 try { hero.AddPower(20f); } catch { }
                 IA.SetInt(hero, "merit", DraftMeritToPromote);
                 IA.SetInt(hero, "nrank", 1);   // 授名即特旨超授开国男：白身之将无以统众

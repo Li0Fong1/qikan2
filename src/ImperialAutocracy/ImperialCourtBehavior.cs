@@ -1364,6 +1364,7 @@ namespace ImperialAutocracy
         {
             Hero p = IA.Player;
             if (p == null) return;
+            if (IAInstitutionBehavior.ModHeroesCapped("ImpregnateConcubines")) return;   // 2026-12-13 存档瘦身总闸
             foreach (Hero w in EffectiveHarem())
             {
                 if (!IA.IsAliveAndActive(w) || w.Age < 18 || w.Age > 42) continue;
@@ -1466,6 +1467,7 @@ namespace ImperialAutocracy
         {
             Hero p = IA.Player;
             if (p == null || p.Clan == null) return;
+            if (IAInstitutionBehavior.ModHeroesCapped("AutoReproduce")) return;   // 2026-12-13 存档瘦身总闸
             double now = CampaignTime.Now.ToDays;
             foreach (Hero child in Hero.AllAliveHeroes)
             {
@@ -1521,6 +1523,8 @@ namespace ImperialAutocracy
                 int have = OffspringCount(child);
                 int target = ChildTargetOf(child);
                 if (have >= target) { IA.Notify(NameOf(child) + "已育 " + have + " 子，已足额。"); return; }
+                if (IAInstitutionBehavior.ModHeroesCapped("ForceChild"))
+                { IA.Notify("宗室生息已达硬顶，赐嗣暂停（只拦新增，不删已有宗亲）。"); return; }
 
                 bool female = MBRandom.RandomFloat < 0.5f;
                 Hero baby = HeroCreator.DeliverOffSpring(mother, father, female);
@@ -1549,6 +1553,8 @@ namespace ImperialAutocracy
         {
             try
             {
+                if (IAInstitutionBehavior.ModHeroesCapped("FillAllOffspring"))
+                { IA.Notify("宗室生息已达硬顶，一键赐嗣暂停。"); return; }
                 AutoArrangeMarriages();
                 List<Hero> list = OffspringCandidates();
                 if (list.Count == 0) { IA.Notify("皇嗣均已育足，或尚无已婚成年子女。"); return; }

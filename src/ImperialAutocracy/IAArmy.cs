@@ -624,9 +624,16 @@ namespace ImperialAutocracy
             foreach (Hero h in heroes)
             {
                 if (h == null || h == p || !IA.IsAliveAndActive(h)) continue;
-                if (IA.HasFlag(h, "vassal") || !string.IsNullOrEmpty(IA.GetMeta(h, IAClan.MetaFief))) continue;
-                // 御令军团是玩家亲自集结的作战单位，主帅旗号必须看得见。
-                if (IA.HasFlag(h, "iaarmyl")) continue;
+                // 2026-12-13：只隐藏臣子旗号；近亲（引擎原生血亲/姻亲）与伙伴（酒馆亲招）旗号保留。
+                // 2026-12-13 用户决策「只留近亲」：批量生成的宗室（Family 但非近亲）一并隐藏，
+                // 藩王留旗例外也只限近亲（原 629 行对所有有封地者留旗，与用户规则冲突）。
+                IAClan.MemberClass hc = IAClan.ClassifyCached(h);
+                bool keepFlag =
+                    (hc == IAClan.MemberClass.Family && IAClan.IsNearKinOfPlayer(h)) ||
+                    hc == IAClan.MemberClass.Partner;
+                if (keepFlag) continue;
+                if (hc != IAClan.MemberClass.Minister &&
+                    !(hc == IAClan.MemberClass.Family && !IAClan.IsNearKinOfPlayer(h))) continue;   // Outsider 不在此管
                 MobileParty mp = null;
                 try { mp = h.PartyBelongedTo; } catch { }
                 if (mp == null || mp == MobileParty.MainParty) continue;

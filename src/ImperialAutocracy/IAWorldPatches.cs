@@ -21,13 +21,17 @@ namespace ImperialAutocracy
             typeof(Village).GetField("_bound", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly MethodInfo AddBoundVillage =
             typeof(Town).GetMethod("AddBoundVillageInternal", BindingFlags.Instance | BindingFlags.NonPublic);
+        // 反序列化当刻 SettlementComponent._owner 尚未挂接，Settlement getter（_owner.Settlement）
+        // 会对每个据点抛一次 NRE（实测一次读档 3800+ 条）。改用反射读 _owner，空则跳过。
+        private static readonly FieldInfo OwnerField =
+            typeof(SettlementComponent).GetField("_owner", BindingFlags.Instance | BindingFlags.NonPublic);
 
         internal static void Apply()
         {
             if (_applied) return;
             IA.Safe("WorldPatches.Apply", () =>
             {
-                var h = new Harmony("ImperialAutocracy.WorldExpansion");
+                var h = new Harmony("ImperialAutocracy.WorldPatches");   // 2026-12-13 工单I：与 IAWorldExpansion 同 ID 语义混乱，改为独立 ID
                 MethodInfo town = typeof(Town).GetMethod("Deserialize",
                     BindingFlags.Public | BindingFlags.Instance, null,
                     new[] { typeof(MBObjectManager), typeof(XmlNode) }, null);
@@ -52,10 +56,12 @@ namespace ImperialAutocracy
                 // 新据点已由 IAExpandLoad 切到新建战役语义、完整读过 XML，此处无需补救。
                 if (IAExpandLoad.InNewPath) return;
                 if (__instance == null || node == null) return;
-                Settlement s = __instance.Settlement;
-                if (s == null || !IsNew(s.StringId)) return;
+                // 先用 XML 节点上的据点 id 判 IsNew（node.ParentNode.ParentNode 即 Settlement 节点），
+                // 普通据点直接返回，绝不触碰反序列化当刻会 NRE 的 Settlement getter。
                 XmlNode sn = node.ParentNode?.ParentNode;
-                if (sn == null) return;
+                if (!IsNew(sn?.Attributes?["id"]?.Value)) return;
+                Settlement s = OwnerOf(__instance);
+                if (s == null) return;
 
                 // 每一步单独兜住：反序列化当刻对象只填了一半，某一步拿到空值不该拖累后面几步。
                 Step("owner", () =>
@@ -82,6 +88,27 @@ namespace ImperialAutocracy
                     if (float.TryParse(sn.Attributes?["prosperity"]?.Value, out prosperity))
                         __instance.Prosperity = prosperity;
                     __instance.FoodStocks = Math.Max(__instance.FoodStocks, 600f);
+                    // 关键：Building 构造器把 IsCurrentlyDefault 置 false，引擎只在开新档/
+                    // 换建筑队列时才选默认建筑。运行时注入的据点若不补这一手，
+                    // Town.CurrentBuilding 永远为 null，第一次日结就在繁荣度里 NRE 卡退。
+                    bool hasDefault = false;
+                    foreach (Building bb in __instance.Buildings)
+                        if (bb != null && bb.IsCurrentlyDefault) { hasDefault = true; break; }
+                    if (!hasDefault)
+                    {
+                        Building pick = null;
+                        foreach (Building bb in __instance.Buildings)
+                        {
+                            if (bb == null || bb.BuildingType == null || bb.BuildingType.IsDailyProject) continue;
+                            if (pick == null || bb.CurrentLevel > pick.CurrentLevel) pick = bb;
+                        }
+                        if (pick == null)
+                            foreach (Building bb in __instance.Buildings)
+                                if (bb != null) { pick = bb; break; }
+                        if (pick != null)
+                            foreach (Building bb in __instance.Buildings)
+                                if (bb != null) bb.IsCurrentlyDefault = (bb == pick);
+                    }
                 });
             }
             catch (Exception ex) { IA.Log("WorldPatches.Town: " + ex.Message); }
@@ -99,8 +126,11 @@ namespace ImperialAutocracy
             {
                 if (IAExpandLoad.InNewPath) return;
                 if (__instance == null || node == null) return;
-                Settlement s = __instance.Settlement;
-                if (s == null || !IsNew(s.StringId)) return;
+                // 同 TownPostfix：先判 XML 里的据点 id，再碰会 NRE 的 getter。
+                XmlNode sn = node.ParentNode?.ParentNode;
+                if (!IsNew(sn?.Attributes?["id"]?.Value)) return;
+                Settlement s = OwnerOf(__instance);
+                if (s == null) return;
                 Step("village.hearth", () =>
                 {
                     if (__instance.Hearth > 0f) return;
@@ -125,6 +155,12 @@ namespace ImperialAutocracy
         private static bool IsNew(string id)
         {
             return id != null && (id.StartsWith("town_IA") || id.StartsWith("castle_IA") || id.StartsWith("village_IA"));
+        }
+
+        private static Settlement OwnerOf(SettlementComponent c)
+        {
+            try { return OwnerField != null ? OwnerField.GetValue(c) as Settlement : null; }
+            catch { return null; }
         }
 
         private static Clan NearestClan(Settlement s)

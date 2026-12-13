@@ -594,6 +594,7 @@ namespace ImperialAutocracy
                 IAHeroNames.Stamp(hero, full);   // 命名 + 名册同步 + cn 标志
                 // 门客不是家人：只入伙伴名录，不进玩家宗族。
                 try { AddCompanionAction.Apply(p.Clan, hero); } catch (Exception ex) { IA.LogException("Cab.AddCompanion", ex); }
+                IAClan.MarkChenzi(hero);   // 2026-12-13：辅臣是臣子，不是酒馆伙伴
                 ApplyAuxSkills(hero, t.Key);
                 IA.SetMeta(hero, "aux", t.Key);
                 IA.SetInt(hero, "merit", 30);
@@ -1198,6 +1199,9 @@ namespace ImperialAutocracy
                         }
                         else if (gov < 8 && rank < (civil ? 2 : 1))
                         {
+                            // 2026-12-13 工单G：降职流入的下一档也要看员额，否则"贬进超额档
+                            // → 次日 Normalize 罢免 → 再补"空转。无空额则留任原阶（政绩惩罚已生效）。
+                            if (ImperialDynastyBehavior.FreeSlots(civil, rank + 1) <= 0) return;
                             IA.SetMeta(h, "office2", (rank + 1).ToString());
                             demoted++;
                         }
